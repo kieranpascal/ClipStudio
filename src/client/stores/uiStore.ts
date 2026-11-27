@@ -14,6 +14,13 @@ export interface SelectedEntityContext {
   label?: string;
 }
 
+export interface ToastItem {
+  id: string;
+  title: string;
+  detail?: string;
+  tone: "emerald" | "crimson" | "amber" | "default";
+}
+
 interface UiState {
   activeWorkspace: WorkspaceId;
   activeSubView: string | null;
@@ -23,6 +30,7 @@ interface UiState {
   dataMode: DataMode;
   theme: ThemeMode;
   selectedEntity: SelectedEntityContext | null;
+  toasts: ToastItem[];
   commandBarOpen: boolean;
   authModalOpen: boolean;
   vaultModalOpen: boolean;
@@ -36,6 +44,8 @@ interface UiState {
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
   setSelectedEntity: (entity: SelectedEntityContext | null) => void;
+  pushToast: (toast: Omit<ToastItem, "id">) => void;
+  dismissToast: (id: string) => void;
   setCommandBarOpen: (open: boolean) => void;
   setAuthModalOpen: (open: boolean) => void;
   setVaultModalOpen: (open: boolean) => void;
@@ -51,6 +61,7 @@ export const useUiStore = create<UiState>((set) => ({
   dataMode: "live",
   theme: "dark",
   selectedEntity: null,
+  toasts: [],
   commandBarOpen: false,
   authModalOpen: false,
   vaultModalOpen: false,
@@ -66,6 +77,17 @@ export const useUiStore = create<UiState>((set) => ({
   toggleTheme: () =>
     set((state) => ({ theme: state.theme === "dark" ? "light" : "dark" })),
   setSelectedEntity: (selectedEntity) => set({ selectedEntity }),
+  pushToast: (toast) => {
+    const id = `toast_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    set((state) => ({ toasts: [...state.toasts.slice(-3), { ...toast, id }] }));
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        useUiStore.getState().dismissToast(id);
+      }, 5000);
+    }
+  },
+  dismissToast: (id) =>
+    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
   setCommandBarOpen: (commandBarOpen) => set({ commandBarOpen }),
   setAuthModalOpen: (authModalOpen) => set({ authModalOpen }),
   setVaultModalOpen: (vaultModalOpen) => set({ vaultModalOpen }),

@@ -4,6 +4,7 @@ import { useAuthMe, useAuthStatus } from "./api/auth";
 import { CommandBar } from "./components/chrome/CommandBar";
 import { CopilotDrawer } from "./components/chrome/CopilotDrawer";
 import { DualRailSidebar } from "./components/chrome/DualRailSidebar";
+import { ToastViewport } from "./components/chrome/ToastViewport";
 import { TopBar } from "./components/chrome/TopBar";
 import { AuthModal } from "./components/modals/AuthModal";
 import { SecretsVaultModal } from "./components/modals/SecretsVaultModal";
@@ -156,6 +157,7 @@ export function App() {
       <AuthModal />
       <SecretsVaultModal />
       <SettingsHotkeysModal />
+      <ToastViewport />
     </div>
   );
 }

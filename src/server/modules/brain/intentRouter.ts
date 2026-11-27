@@ -129,6 +129,55 @@ export function resolveIntentTool(
     };
   }
 
+  if (/\b(format dna|recreate from link|extract dna|clone format)\b/.test(lower)) {
+    const urlMatch = message.match(/https?:\/\/\S+/i);
+    return {
+      toolName: "extract_format_dna",
+      args: {
+        ...(urlMatch ? { sourceUrl: urlMatch[0] } : { notes: message.slice(0, 320) }),
+        niche: "tech-ai",
+      },
+    };
+  }
+
+  if (/\b(buying intent|buying-intent|comment sentiment|analyze comments)\b/.test(lower)) {
+    return {
+      toolName: "analyze_buying_intent_comments",
+      args: {
+        niche: "tech-ai",
+        topicQuery: message.slice(0, 140),
+      },
+    };
+  }
+
+  if (/\b(deep research|deep scan|research signals|find outliers)\b/.test(lower)) {
+    return {
+      toolName: "run_deep_research",
+      args: {
+        query: message.slice(0, 180),
+        niche: "tech-ai",
+      },
+    };
+  }
+
+  if (/\b(create clip from signal|counter clip|counter-clip|spin up clip)\b/.test(lower)) {
+    return {
+      toolName: "create_clip_from_signal",
+      args: {
+        ...(screenContext.selectedEntityType === "signal" && screenContext.selectedEntityId
+          ? { signalId: screenContext.selectedEntityId }
+          : { rivalTitle: screenContext.selectedEntityLabel || message.slice(0, 140) }),
+      },
+    };
+  }
+
+  if (/\b(run crawler|crawl feeds|knowledge crawl)\b/.test(lower)) {
+    return {
+      toolName: "run_crawler_feed",
+      args: {},
+    };
+  }
+
   if (/\b(backup|snapshot)\b/.test(lower)) {
     return {
       toolName: "create_local_backup_snapshot",

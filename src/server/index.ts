@@ -17,6 +17,11 @@ import { createBrainRouter } from "./modules/brain/routes";
 import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
+import {
+  registerResearchJobHandlers,
+  syncCrawlerSchedule,
+} from "./modules/research/crawlerService";
+import { createResearchRouter } from "./modules/research/routes";
 import { createSystemRouter } from "./modules/system/routes";
 
 export function createApp(): express.Express {
@@ -26,7 +31,7 @@ export function createApp(): express.Express {
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
-      version: "2.0.0-phase3",
+      version: "2.0.0-phase4",
       sqliteWalMode: isWalEnabled(),
       dbPath,
       timestamp: new Date().toISOString(),
@@ -38,6 +43,7 @@ export function createApp(): express.Express {
   app.use("/api/clips", createClipsRouter());
   app.use("/api/dashboard", createDashboardRouter());
   app.use("/api/brain", createBrainRouter());
+  app.use("/api/research", createResearchRouter());
   app.use("/api/system", createSystemRouter());
 
   app.use("/api/{*splat}", (_req, res) => {
@@ -73,6 +79,8 @@ export async function startServer(): Promise<void> {
       autoPromotedCount: report.autoPromotedRuleIds.length,
     };
   });
+  registerResearchJobHandlers();
+  syncCrawlerSchedule();
   syncSchedulerWithBrainPolicy();
 
   jobQueue.start();

@@ -35,9 +35,9 @@ export const WORKSPACES: WorkspaceMeta[] = [
     subViews: [
       "Commander Deck",
       "Gap & Rival Radar",
-      "Format DNA & Competitors",
       "Audience & Comments",
-      "Trends, News & Crawler",
+      "Trends & News",
+      "Crawler Feeds",
     ],
     v1Features: ["f07", "f08", "f09", "f10", "f11", "f14", "f43", "f54", "f55", "f56"],
   },

@@ -263,7 +263,9 @@ export async function getDashboardSummary(
         lpViews: totals.lpViews,
         optins: totals.optins,
         emailDeliveries: deliveryRows.length,
-        activeSignals: signalRows.filter((s) => s.status === "active").length,
+        activeSignals: signalRows.filter(
+          (s) => s.status === "active" || s.status === "inbox" || s.status === "shortlisted"
+        ).length,
       },
     },
     pipeline: { clips: pipelineClips, longForm: longFormMapped, stageCounts },
