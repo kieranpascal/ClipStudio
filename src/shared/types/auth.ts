@@ -1,4 +1,4 @@
-import type { DashboardLens, StudioUiMode, ThemeMode } from "./common";
+import type { DashboardDensity, DashboardLens, StudioUiMode, ThemeMode } from "./common";
 
 export type UserRole = "owner" | "editor";
 
@@ -21,6 +21,8 @@ export type AuditStatus =
 
 export interface UserPreferences {
   defaultLens: DashboardLens;
+  defaultDashboardLens: DashboardLens;
+  dashboardDensity: DashboardDensity;
   uiMode: StudioUiMode;
   theme: ThemeMode;
 }

@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { WorkspaceId } from "../../../shared/types";
+import { useUpdatePreferencesMutation } from "../../api/auth";
 import { WORKSPACES } from "../../config/workspaces";
+import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
 
 const WORKSPACE_ICONS: Record<WorkspaceId, ComponentType<{ className?: string }>> = {
@@ -29,8 +31,20 @@ const WORKSPACE_ICONS: Record<WorkspaceId, ComponentType<{ className?: string }>
 
 export function DualRailSidebar() {
   const { activeWorkspace, setActiveWorkspace, uiMode, setUiMode } = useUiStore();
+  const { user } = useAuthStore();
+  const updatePrefs = useUpdatePreferencesMutation();
   const visibleWorkspaces =
     uiMode === "simple" ? WORKSPACES.filter((w) => w.inSimpleMode) : WORKSPACES;
+
+  const handleSetUiMode = (nextMode: "simple" | "pro") => {
+    setUiMode(nextMode);
+    if (nextMode === "simple" && !WORKSPACES.find((w) => w.id === activeWorkspace)?.inSimpleMode) {
+      setActiveWorkspace("dashboard");
+    }
+    if (user) {
+      updatePrefs.mutate({ uiMode: nextMode });
+    }
+  };
 
   return (
     <aside className="hidden md:flex shrink-0 border-r border-[#CDD5E0] dark:border-[#252C3B] bg-[#E6EAF0] dark:bg-[#080A0F]">
@@ -135,12 +149,7 @@ export function DualRailSidebar() {
           <div className="grid grid-cols-2 p-0.5 rounded-xs bg-[#D8DEE9] dark:bg-[#151922] border border-[#CDD5E0] dark:border-[#252C3B]">
             <button
               type="button"
-              onClick={() => {
-                setUiMode("simple");
-                if (!WORKSPACES.find((w) => w.id === activeWorkspace)?.inSimpleMode) {
-                  setActiveWorkspace("dashboard");
-                }
-              }}
+              onClick={() => handleSetUiMode("simple")}
               className={`py-1 text-[11px] font-semibold rounded-[2px] transition-colors ${
                 uiMode === "simple"
                   ? "bg-white dark:bg-[#1B212D] text-[#0B1120] dark:text-[#F8FAFC] shadow-xs"
@@ -151,7 +160,7 @@ export function DualRailSidebar() {
             </button>
             <button
               type="button"
-              onClick={() => setUiMode("pro")}
+              onClick={() => handleSetUiMode("pro")}
               className={`py-1 text-[11px] font-semibold rounded-[2px] transition-colors ${
                 uiMode === "pro"
                   ? "bg-white dark:bg-[#1B212D] text-[#0B1120] dark:text-[#F8FAFC] shadow-xs"

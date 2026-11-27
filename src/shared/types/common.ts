@@ -38,6 +38,8 @@ export type DashboardLens =
   | "split-test"
   | "ai-brain";
 
+export type DashboardDensity = "comfortable" | "compact";
+
 export type ThemeMode = "dark" | "light";
 
 export type ContentNiche =

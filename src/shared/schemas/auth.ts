@@ -15,6 +15,10 @@ export const updatePreferencesSchema = z.object({
   defaultLens: z
     .enum(["command", "pipeline", "money", "split-test", "ai-brain"])
     .optional(),
+  defaultDashboardLens: z
+    .enum(["command", "pipeline", "money", "split-test", "ai-brain"])
+    .optional(),
+  dashboardDensity: z.enum(["comfortable", "compact"]).optional(),
   uiMode: z.enum(["simple", "pro"]).optional(),
   theme: z.enum(["dark", "light"]).optional(),
 });

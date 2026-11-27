@@ -12,7 +12,9 @@ import { requireApiAuth } from "./middleware/auth";
 import { sendError, sendOk } from "./middleware/validate";
 import { bootstrapEnvSecrets } from "./modules/auth/envBootstrap";
 import { createAuthRouter } from "./modules/auth/routes";
+import { createBrainRouter } from "./modules/brain/routes";
 import { createClipsRouter } from "./modules/clips/routes";
+import { createDashboardRouter } from "./modules/dashboard/routes";
 import { createSystemRouter } from "./modules/system/routes";
 
 export function createApp(): express.Express {
@@ -22,7 +24,7 @@ export function createApp(): express.Express {
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
-      version: "2.0.0-phase1",
+      version: "2.0.0-phase2",
       sqliteWalMode: isWalEnabled(),
       dbPath,
       timestamp: new Date().toISOString(),
@@ -32,6 +34,8 @@ export function createApp(): express.Express {
   app.use("/api", requireApiAuth);
   app.use("/api/auth", createAuthRouter());
   app.use("/api/clips", createClipsRouter());
+  app.use("/api/dashboard", createDashboardRouter());
+  app.use("/api/brain", createBrainRouter());
   app.use("/api/system", createSystemRouter());
 
   app.use("/api/{*splat}", (_req, res) => {

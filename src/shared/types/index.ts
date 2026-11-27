@@ -6,3 +6,5 @@ export * from "./affiliates";
 export * from "./experiments";
 export * from "./brain";
 export * from "./system";
+export * from "./dashboard";
+export * from "./copilot";

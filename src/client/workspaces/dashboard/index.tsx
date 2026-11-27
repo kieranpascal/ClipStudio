@@ -1,22 +1,18 @@
-import { Database, Play, ShieldCheck } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, Columns3, LayoutList, Sparkles } from "lucide-react";
 import type { DashboardLens } from "../../../shared/types";
 import { useUpdatePreferencesMutation } from "../../api/auth";
+import { useDashboardSummary } from "../../api/dashboard";
 import {
-  useClipsList,
-  useEnqueueJobMutation,
-  useSystemAudit,
-  useSystemJobs,
-  useSystemStats,
-} from "../../api/system";
-import {
-  StudioKpiStrip,
   StudioPageHeader,
-  StudioSectionHeader,
   StudioSubNavBar,
 } from "../../components/chrome/StudioChrome";
-import { WORKSPACES } from "../../config/workspaces";
 import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
+import { AiBrainLens } from "./AiBrainLens";
+import { ExecutiveCommandLens } from "./ExecutiveCommandLens";
+import { MoneyAffiliatesLens } from "./MoneyAffiliatesLens";
+import { ProductionPipelineLens } from "./ProductionPipelineLens";
+import { SplitTestLabLens } from "./SplitTestLabLens";
 
 const LENS_TABS: Array<{ id: DashboardLens; label: string }> = [
   { id: "command", label: "Command" },
@@ -27,25 +23,51 @@ const LENS_TABS: Array<{ id: DashboardLens; label: string }> = [
 ];
 
 export function DashboardWorkspace() {
-  const { dashboardLens, setDashboardLens, dataMode, setActiveWorkspace, setVaultModalOpen } =
-    useUiStore();
-  const { user } = useAuthStore();
+  const {
+    dashboardLens,
+    setDashboardLens,
+    dashboardDensity,
+    setDashboardDensity,
+    dataMode,
+    setDataMode,
+    setVaultModalOpen,
+  } = useUiStore();
+  const { user, setAuthSnapshot, initialized, scope } = useAuthStore();
   const isAuthed = Boolean(user);
 
-  const statsQuery = useSystemStats(isAuthed);
-  const jobsQuery = useSystemJobs(isAuthed);
-  const auditQuery = useSystemAudit(isAuthed);
-  const clipsQuery = useClipsList(isAuthed);
-  const enqueueJob = useEnqueueJobMutation();
+  const summaryQuery = useDashboardSummary(dataMode, isAuthed);
   const updatePrefs = useUpdatePreferencesMutation();
+  const data = summaryQuery.data;
 
-  const stats = statsQuery.data;
-  const counts = stats?.counts;
+  const savedDefaultLens =
+    user?.preferences.defaultDashboardLens || user?.preferences.defaultLens || "command";
+  const isCurrentDefault = savedDefaultLens === dashboardLens;
+  const compact = dashboardDensity === "compact";
 
-  const handleSelectLens = (lens: DashboardLens) => {
-    setDashboardLens(lens);
+  const handleSetDefaultLens = () => {
+    if (!user) return;
+    updatePrefs.mutate(
+      { defaultDashboardLens: dashboardLens, defaultLens: dashboardLens },
+      {
+        onSuccess: (res) => {
+          setAuthSnapshot({ initialized, user: res.user, scope });
+        },
+      }
+    );
+  };
+
+  const handleToggleDensity = () => {
+    const next = compact ? "comfortable" : "compact";
+    setDashboardDensity(next);
     if (user) {
-      updatePrefs.mutate({ defaultLens: lens });
+      updatePrefs.mutate(
+        { dashboardDensity: next },
+        {
+          onSuccess: (res) => {
+            setAuthSnapshot({ initialized, user: res.user, scope });
+          },
+        }
+      );
     }
   };
 
@@ -53,40 +75,85 @@ export function DashboardWorkspace() {
     <div className="min-h-full flex flex-col">
       <StudioPageHeader
         section="01 · Command Dashboard"
-        title="Executive Command Spine"
-        subtitle="Phase 1 core foundation active: SQLite WAL, encrypted vault, DB-backed sessions, and async job queue."
+        title="5-Lens Studio Command"
+        subtitle="Real SQLite telemetry across Command, Production Pipeline, Dual-Track Affiliates, Split-Test Lab, and AI Brain."
         metaItems={[
           {
-            label: stats?.sqliteWalMode ? "SQLITE WAL: ON" : "SQLITE: CHECKING",
-            emphasis: stats?.sqliteWalMode ? "emerald" : "default",
+            label: data?.aiBrain.systemHealth.sqliteWalMode ? "SQLITE WAL: ON" : "SQLITE: CHECKING",
+            emphasis: data?.aiBrain.systemHealth.sqliteWalMode ? "emerald" : "default",
           },
           {
             label: dataMode === "live" ? "MODE: LIVE DATA" : "MODE: FORECAST SIM",
             emphasis: dataMode === "live" ? "emerald" : "crimson",
           },
+          {
+            label: `DEFAULT LENS: ${savedDefaultLens.toUpperCase()}`,
+          },
         ]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Explicit Live Data | Forecast Simulation pill */}
+            <div className="inline-flex items-center p-0.5 rounded-xs bg-[#E6EAF0] dark:bg-[#080A0F] border border-[#CDD5E0] dark:border-[#252C3B]">
+              <button
+                type="button"
+                onClick={() => setDataMode("live")}
+                className={`h-7 px-2.5 text-[11px] font-semibold rounded-[2px] ${
+                  dataMode === "live"
+                    ? "bg-white dark:bg-[#151922] text-[#10B981] shadow-xs"
+                    : "text-slate-600 dark:text-slate-400"
+                }`}
+              >
+                Live Data
+              </button>
+              <button
+                type="button"
+                onClick={() => setDataMode("forecast")}
+                className={`h-7 px-2.5 text-[11px] font-semibold rounded-[2px] ${
+                  dataMode === "forecast"
+                    ? "bg-white dark:bg-[#151922] text-[#F59E0B] shadow-xs"
+                    : "text-slate-600 dark:text-slate-400"
+                }`}
+              >
+                Forecast Simulation
+              </button>
+            </div>
+
+            {/* Density Toggle */}
+            <button
+              type="button"
+              onClick={handleToggleDensity}
+              className="h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-slate-400"
+              title="Toggle Comfortable / Compact Dashboard Density"
+            >
+              {compact ? <LayoutList className="w-3.5 h-3.5" /> : <Columns3 className="w-3.5 h-3.5" />}
+              <span>{compact ? "Compact" : "Comfortable"}</span>
+            </button>
+
+            {/* Set as Default Lens */}
+            <button
+              type="button"
+              disabled={!isAuthed || updatePrefs.isPending || isCurrentDefault}
+              onClick={handleSetDefaultLens}
+              className={`h-8 px-2.5 rounded-xs border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                isCurrentDefault
+                  ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
+                  : "border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] hover:border-[#E1392B]"
+              }`}
+            >
+              {isCurrentDefault ? (
+                <BookmarkCheck className="w-3.5 h-3.5" />
+              ) : (
+                <BookmarkPlus className="w-3.5 h-3.5" />
+              )}
+              <span>{isCurrentDefault ? "Default Lens" : "Set as Default"}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setVaultModalOpen(true)}
-              className="h-8 px-3 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-semibold text-[#0B1120] dark:text-[#F8FAFC] hover:border-slate-400"
+              className="h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-semibold hover:border-slate-400"
             >
-              Secrets Vault ({counts?.secretsStored ?? 0})
-            </button>
-            <button
-              type="button"
-              disabled={enqueueJob.isPending || !isAuthed}
-              onClick={() =>
-                enqueueJob.mutate({
-                  jobType: "backup_snapshot",
-                  payload: { triggeredFrom: "phase1-dashboard" },
-                })
-              }
-              className="h-8 px-3 rounded-xs bg-[#E1392B] text-white text-xs font-semibold hover:bg-[#c83024] inline-flex items-center gap-1.5 disabled:opacity-50"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>Test Job Queue</span>
+              Vault
             </button>
           </div>
         }
@@ -94,182 +161,56 @@ export function DashboardWorkspace() {
 
       <StudioSubNavBar
         value={dashboardLens}
-        onChange={handleSelectLens}
-        tabs={LENS_TABS}
+        onChange={setDashboardLens}
+        tabs={LENS_TABS.map((t) => ({
+          ...t,
+          count:
+            t.id === "command"
+              ? data?.command.actionInbox.pendingApprovals.length
+              : t.id === "pipeline"
+                ? data?.pipeline.clips.length
+                : t.id === "split-test"
+                  ? data?.splitTest.totalRunning
+                  : t.id === "ai-brain"
+                    ? data?.aiBrain.playbookSummary.total
+                    : undefined,
+        }))}
       />
 
-      <StudioKpiStrip
-        items={[
-          {
-            id: "clips",
-            label: "Imported & Active Clips",
-            value: String(counts?.clips ?? 0),
-            subtext: `${counts?.vodSessions ?? 0} VOD sessions · ${counts?.longFormBlueprints ?? 0} long-form`,
-            tone: "default",
-          },
-          {
-            id: "research",
-            label: "Research & Offers",
-            value: `${counts?.researchSignals ?? 0} / ${counts?.affiliateOffers ?? 0}`,
-            subtext: `${counts?.landingPages ?? 0} landing pages · ${counts?.playbookRules ?? 0} SelfMem rules`,
-            tone: "emerald",
-          },
-          {
-            id: "jobs",
-            label: "SQLite Job Queue",
-            value: `${counts?.jobsQueued ?? 0} queued`,
-            subtext: `${counts?.jobsRunning ?? 0} running · ${stats?.scheduler.schedules.length ?? 4} cron tasks`,
-            tone: "amber",
-          },
-          {
-            id: "security",
-            label: "Vault & Audit Trail",
-            value: `${counts?.secretsStored ?? 0} keys`,
-            subtext: `${counts?.auditLogs ?? 0} immutable audit entries`,
-            tone: "crimson",
-          },
-        ]}
-      />
-
-      <div className="p-5 space-y-5 flex-1">
-        {/* Lens Overview Banner */}
-        <div className="p-4 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="font-mono text-[11px] uppercase text-[#E1392B] font-semibold">
-              Active Lens: {LENS_TABS.find((t) => t.id === dashboardLens)?.label}
-            </div>
-            <h3 className="font-display text-base font-bold text-[#0B1120] dark:text-[#F8FAFC]">
-              Phase 1 Core Spine Verified — Ready for Phase 2 Lens Hydration
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-3xl">
-              All 22 relational schema groups (27 SQLite tables) are migrated, V1 `pipeline.config.json` and `workspace.json` import idempotently on boot, and every `/api/*` route is protected by persistent DB-backed sessions.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 text-xs font-mono text-[#10B981]">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Zero Mocked Metrics</span>
-          </div>
+      {data?.isSimulatedForecast && data.forecastDisclaimer && (
+        <div className="px-5 py-2 border-b border-amber-500/30 bg-amber-500/10 text-xs text-[#F59E0B] font-medium flex items-center gap-2">
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <span>{data.forecastDisclaimer}</span>
         </div>
+      )}
 
-        {/* Two-column Telemetry: Job Queue + Audit Logs */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-          <section className="rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] p-4 space-y-3">
-            <StudioSectionHeader
-              zone="telemetry"
-              title="SQLite Job Queue & Scheduled Workers"
-              detail={`${(jobsQuery.data?.jobs || []).length} recent jobs`}
-            />
-
-            <div className="space-y-1.5 max-h-64 overflow-y-auto">
-              {(jobsQuery.data?.jobs || []).map((job) => (
-                <div
-                  key={job.id}
-                  className="px-3 py-2 rounded-xs border border-[#DCE2EC] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-mono font-semibold text-[#0B1120] dark:text-[#F8FAFC] truncate">
-                      {job.jobType}
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-500 truncate">
-                      {job.id} · attempts {job.attempts}/{job.maxAttempts}
-                    </div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-[2px] font-mono text-[10px] uppercase font-semibold ${
-                      job.status === "completed"
-                        ? "bg-emerald-500/15 text-[#10B981]"
-                        : job.status === "failed"
-                          ? "bg-[#E1392B]/15 text-[#E1392B]"
-                          : "bg-amber-500/15 text-[#F59E0B]"
-                    }`}
-                  >
-                    {job.status}
-                  </span>
-                </div>
-              ))}
-              {(jobsQuery.data?.jobs || []).length === 0 && (
-                <div className="text-xs text-slate-500 py-6 text-center">
-                  No jobs enqueued yet. Click "Test Job Queue" above to verify SQLite worker execution.
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] p-4 space-y-3">
-            <StudioSectionHeader
-              zone="telemetry"
-              title="Immutable Audit Log & Imported Clips"
-              detail={`${clipsQuery.data?.total ?? 0} clips in SQLite`}
-            />
-
-            <div className="space-y-1.5 max-h-64 overflow-y-auto">
-              {(auditQuery.data?.logs || []).slice(0, 12).map((log) => (
-                <div
-                  key={log.id}
-                  className="px-3 py-2 rounded-xs border border-[#DCE2EC] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-mono font-semibold text-[#0B1120] dark:text-[#F8FAFC] truncate">
-                      {log.action}
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-500 truncate">
-                      actor={log.actor} · entity={log.entityType || "-"}/{log.entityId || "-"}
-                    </div>
-                  </div>
-                  <span className="font-mono text-[10px] text-slate-500 shrink-0 tabular-nums">
-                    {log.createdAt.slice(11, 19)}
-                  </span>
-                </div>
-              ))}
-              {(auditQuery.data?.logs || []).length === 0 && (
-                <div className="text-xs text-slate-500 py-6 text-center">
-                  Audit entries appear automatically on sign-in, vault writes, and config changes.
-                </div>
-              )}
-            </div>
-          </section>
+      {summaryQuery.isLoading && !data ? (
+        <div className="p-8 text-xs font-mono text-slate-500">
+          Loading SQLite dashboard telemetry...
         </div>
-
-        {/* 9-Workspace Architecture Map */}
-        <section className="rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] p-4 space-y-3">
-          <StudioSectionHeader
-            zone="action"
-            title="9-Workspace V2 Consolidation Matrix"
-            detail="100% parity with all 61 V1 features"
-            rightSlot={
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
-                <Database className="w-3.5 h-3.5" />
-                Click any card to inspect workspace shell
-              </span>
-            }
-          />
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {WORKSPACES.map((ws) => (
-              <button
-                key={ws.id}
-                type="button"
-                onClick={() => setActiveWorkspace(ws.id)}
-                className="p-3 rounded-xs border border-[#DCE2EC] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] hover:border-[#E1392B] text-left transition-colors space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-bold text-[#0B1120] dark:text-[#F8FAFC]">
-                    0{ws.order} · {ws.label}
-                  </span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[2px] bg-white dark:bg-[#151922] border border-[#CDD5E0] dark:border-[#252C3B] text-slate-500">
-                    Phase {ws.targetPhase}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2">
-                  {ws.description}
-                </p>
-                <div className="font-mono text-[10px] text-slate-500">
-                  {ws.subViews.length} sub-views · V1 IDs: {ws.v1Features.join(", ")}
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
-      </div>
+      ) : data ? (
+        <>
+          {dashboardLens === "command" && (
+            <ExecutiveCommandLens data={data} compact={compact} />
+          )}
+          {dashboardLens === "pipeline" && (
+            <ProductionPipelineLens data={data} compact={compact} />
+          )}
+          {dashboardLens === "money" && (
+            <MoneyAffiliatesLens data={data} compact={compact} />
+          )}
+          {dashboardLens === "split-test" && (
+            <SplitTestLabLens data={data} compact={compact} />
+          )}
+          {dashboardLens === "ai-brain" && (
+            <AiBrainLens data={data} compact={compact} />
+          )}
+        </>
+      ) : (
+        <div className="p-8 text-xs text-[#E1392B]">
+          Unable to load dashboard summary. Ensure your session is active.
+        </div>
+      )}
     </div>
   );
 }

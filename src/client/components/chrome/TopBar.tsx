@@ -7,6 +7,8 @@ import {
   Sun,
   UserCheck,
 } from "lucide-react";
+import { useUpdatePreferencesMutation } from "../../api/auth";
+import { useBrainApprovals } from "../../api/brain";
 import { WORKSPACES, getWorkspaceMeta } from "../../config/workspaces";
 import { useAuthStore } from "../../stores/authStore";
 import { useCopilotStore } from "../../stores/copilotStore";
@@ -28,10 +30,21 @@ export function TopBar() {
   } = useUiStore();
   const { user } = useAuthStore();
   const { open: copilotOpen, toggleOpen: toggleCopilot } = useCopilotStore();
+  const updatePrefs = useUpdatePreferencesMutation();
+  const approvalsQuery = useBrainApprovals(Boolean(user), "pending");
+  const pendingCount = approvalsQuery.data?.approvals.length ?? 0;
 
   const currentMeta = getWorkspaceMeta(activeWorkspace);
   const visibleWorkspaces =
     uiMode === "simple" ? WORKSPACES.filter((w) => w.inSimpleMode) : WORKSPACES;
+
+  const handleToggleTheme = () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    toggleTheme();
+    if (user) {
+      updatePrefs.mutate({ theme: nextTheme });
+    }
+  };
 
   return (
     <header className="h-12 shrink-0 px-4 border-b border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] flex items-center justify-between gap-3">
@@ -127,13 +140,18 @@ export function TopBar() {
         >
           <Bot className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Copilot</span>
+          {pendingCount > 0 && (
+            <span className="px-1 py-0.2 rounded-[2px] bg-[#F59E0B] text-[#080A0F] font-mono text-[10px] font-bold tabular-nums">
+              {pendingCount}
+            </span>
+          )}
           <span className="hidden lg:inline font-mono text-[10px] opacity-75">⌘J</span>
         </button>
 
         {/* Theme Toggle */}
         <button
           type="button"
-          onClick={toggleTheme}
+          onClick={handleToggleTheme}
           aria-label="Toggle color theme"
           className="w-8 h-8 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-slate-600 dark:text-slate-300 flex items-center justify-center hover:text-[#0B1120] dark:hover:text-white"
           title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}

@@ -22,6 +22,8 @@ import {
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   defaultLens: "command",
+  defaultDashboardLens: "command",
+  dashboardDensity: "comfortable",
   uiMode: "simple",
   theme: "dark",
 };
@@ -33,6 +35,10 @@ const SESSION_DURATION_MS: Record<SessionScope, number> = {
 };
 
 function toUserProfile(row: typeof users.$inferSelect): AuthUserProfile {
+  const stored = (row.preferencesJson || {}) as Partial<UserPreferences>;
+  const resolvedLens =
+    stored.defaultDashboardLens || stored.defaultLens || DEFAULT_PREFERENCES.defaultDashboardLens;
+
   return {
     id: row.id,
     email: row.email,
@@ -40,7 +46,9 @@ function toUserProfile(row: typeof users.$inferSelect): AuthUserProfile {
     role: (row.role as UserRole) || "owner",
     preferences: {
       ...DEFAULT_PREFERENCES,
-      ...(row.preferencesJson || {}),
+      ...stored,
+      defaultLens: resolvedLens,
+      defaultDashboardLens: resolvedLens,
     },
     createdAt: row.createdAt,
   };
@@ -228,10 +236,20 @@ export function updateUserPreferences(
   const row = dbInstance.select().from(users).where(eq(users.id, userId)).get();
   if (!row) throw new Error("USER_NOT_FOUND");
 
+  const existing = (row.preferencesJson || {}) as Partial<UserPreferences>;
+  const resolvedLens =
+    patch.defaultDashboardLens ||
+    patch.defaultLens ||
+    existing.defaultDashboardLens ||
+    existing.defaultLens ||
+    DEFAULT_PREFERENCES.defaultDashboardLens;
+
   const nextPrefs: UserPreferences = {
     ...DEFAULT_PREFERENCES,
-    ...(row.preferencesJson || {}),
+    ...existing,
     ...patch,
+    defaultLens: resolvedLens,
+    defaultDashboardLens: resolvedLens,
   };
 
   dbInstance
@@ -239,6 +257,23 @@ export function updateUserPreferences(
     .set({ preferencesJson: nextPrefs })
     .where(eq(users.id, userId))
     .run();
+
+  writeAuditLog(
+    {
+      actor: "user",
+      action: "user_preferences_updated",
+      entityType: "user",
+      entityId: userId,
+      status: "executed",
+      details: {
+        defaultDashboardLens: nextPrefs.defaultDashboardLens,
+        dashboardDensity: nextPrefs.dashboardDensity,
+        uiMode: nextPrefs.uiMode,
+        theme: nextPrefs.theme,
+      },
+    },
+    dbInstance
+  );
 
   const updated = dbInstance.select().from(users).where(eq(users.id, userId)).get()!;
   return toUserProfile(updated);

@@ -46,8 +46,15 @@ function WorkspaceRouter() {
 }
 
 export function App() {
-  const { theme, setTheme, setUiMode, setDashboardLens, setCommandBarOpen, setAuthModalOpen } =
-    useUiStore();
+  const {
+    theme,
+    setTheme,
+    setUiMode,
+    setDashboardLens,
+    setDashboardDensity,
+    setCommandBarOpen,
+    setAuthModalOpen,
+  } = useUiStore();
   const { toggleOpen: toggleCopilot } = useCopilotStore();
   const { user, checked, setAuthSnapshot, clearAuth } = useAuthStore();
 
@@ -67,18 +74,30 @@ export function App() {
       return;
     }
     if (meQuery.data) {
+      const prefs = meQuery.data.user.preferences;
       setAuthSnapshot({
         initialized: statusQuery.data.initialized,
         user: meQuery.data.user,
         scope: meQuery.data.scope,
       });
-      setDashboardLens(meQuery.data.user.preferences.defaultLens);
-      setUiMode(meQuery.data.user.preferences.uiMode);
-      setTheme(meQuery.data.user.preferences.theme);
+      setDashboardLens(prefs.defaultDashboardLens || prefs.defaultLens || "command");
+      setDashboardDensity(prefs.dashboardDensity || "comfortable");
+      setUiMode(prefs.uiMode || "simple");
+      setTheme(prefs.theme || "dark");
     } else if (meQuery.isError) {
       clearAuth(statusQuery.data.initialized);
     }
-  }, [statusQuery.data, meQuery.data, meQuery.isError, clearAuth, setAuthSnapshot, setDashboardLens, setUiMode, setTheme]);
+  }, [
+    statusQuery.data,
+    meQuery.data,
+    meQuery.isError,
+    clearAuth,
+    setAuthSnapshot,
+    setDashboardLens,
+    setDashboardDensity,
+    setUiMode,
+    setTheme,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
