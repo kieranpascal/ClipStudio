@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    --studio-chassis: #E6EAF0;
+    --studio-canvas: #F3F5F8;
+    --studio-surface: #FFFFFF;
+    --studio-elevated: #F8FAFC;
+    --studio-border: #CDD5E0;
+    --studio-hairline: #E2E8F0;
+    --studio-accent: #E1392B;
+    --studio-emerald: #10B981;
+    --studio-amber: #F59E0B;
+  }
+
+  .dark {
+    --studio-chassis: #080A0F;
+    --studio-canvas: #0E1117;
+    --studio-surface: #151922;
+    --studio-elevated: #1B212D;
+    --studio-border: #252C3B;
+    --studio-hairline: #1C222F;
+    --studio-accent: #E1392B;
+    --studio-emerald: #10B981;
+    --studio-amber: #F59E0B;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--studio-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.005em;
+  }
+
+  .dark body {
+    letter-spacing: 0.01em;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #E1392B;
+    outline-offset: 1px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.studio-telemetry-well {
+  background-color: var(--studio-chassis);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 1px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.54);
+}

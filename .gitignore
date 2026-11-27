@@ -9,3 +9,12 @@ coverage/
 
 # Local temp archive
 temp/
+
+# SQLite database, WAL files, backups & exports
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/backups/
+data/exports/
+drizzle/
+

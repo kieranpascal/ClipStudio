@@ -1,0 +1,32 @@
+import type Database from "better-sqlite3";
+import { sqlite as defaultSqlite } from "./client";
+import { SCHEMA_DDL_STATEMENTS } from "./ddl";
+
+export function runMigrations(sqliteInstance: Database.Database = defaultSqlite): {
+  migrationId: string;
+  newlyApplied: boolean;
+} {
+  const migrationId = "0001_v2_initial_22_table_schema";
+  const now = new Date().toISOString();
+
+  const apply = sqliteInstance.transaction(() => {
+    for (const stmt of SCHEMA_DDL_STATEMENTS) {
+      sqliteInstance.prepare(stmt).run();
+    }
+
+    const existing = sqliteInstance
+      .prepare("SELECT id FROM _schema_migrations WHERE id = ?")
+      .get(migrationId) as { id: string } | undefined;
+
+    if (!existing) {
+      sqliteInstance
+        .prepare("INSERT INTO _schema_migrations (id, applied_at) VALUES (?, ?)")
+        .run(migrationId, now);
+      return true;
+    }
+    return false;
+  });
+
+  const newlyApplied = apply();
+  return { migrationId, newlyApplied };
+}

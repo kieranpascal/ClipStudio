@@ -1,0 +1,78 @@
+export type JobType =
+  | "ffmpeg_render"
+  | "carousel_render"
+  | "tts_master"
+  | "email_send"
+  | "knowledge_crawl"
+  | "self_learn_cycle"
+  | "backup_snapshot";
+
+export type JobStatus = "queued" | "running" | "completed" | "failed";
+
+export type BackupType = "local_sqlite" | "litestream_r2" | "markdown_export";
+
+export type WorkspaceConfigKey =
+  | "pipeline"
+  | "hotkeys"
+  | "slang_dictionary"
+  | "channel_fleet"
+  | "syndication_rules"
+  | "brand_presets"
+  | "compute_routing"
+  | "remote_bridge"
+  | "ai_director_policy";
+
+export interface JobRecord {
+  id: string;
+  jobType: JobType;
+  payload: Record<string, unknown> | null;
+  status: JobStatus;
+  attempts: number;
+  maxAttempts: number;
+  runAfter: string;
+  result: Record<string, unknown> | null;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BackupManifestRecord {
+  id: string;
+  backupType: BackupType;
+  filePath: string;
+  sizeBytes: number;
+  sha256: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface ScheduledJobInfo {
+  id: string;
+  jobType: JobType;
+  intervalMs: number;
+  description: string;
+  lastEnqueuedAt: string | null;
+  nextRunAt: string;
+}
+
+export interface SystemStats {
+  sqliteWalMode: boolean;
+  dbPath: string;
+  counts: {
+    clips: number;
+    vodSessions: number;
+    longFormBlueprints: number;
+    researchSignals: number;
+    affiliateOffers: number;
+    landingPages: number;
+    playbookRules: number;
+    jobsQueued: number;
+    jobsRunning: number;
+    auditLogs: number;
+    secretsStored: number;
+  };
+  scheduler: {
+    running: boolean;
+    schedules: ScheduledJobInfo[];
+  };
+}

@@ -1,0 +1,156 @@
+import { count, desc, eq } from "drizzle-orm";
+import { Router } from "express";
+import { z } from "zod";
+import {
+  enqueueJobSchema,
+  workspaceConfigKeySchema,
+  workspaceConfigPutSchema,
+} from "../../../shared/schemas";
+import type { SystemStats } from "../../../shared/types";
+import { db, dbPath, isWalEnabled } from "../../db/client";
+import {
+  affiliateOffers,
+  auditLogs,
+  clips,
+  jobs,
+  landingPages,
+  longFormBlueprints,
+  playbookRules,
+  researchSignals,
+  secretsVault,
+  vodSessions,
+  workspaceConfig,
+} from "../../db/schema";
+import { jobQueue } from "../../jobs/queue";
+import { jobScheduler } from "../../jobs/scheduler";
+import { sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { writeAuditLog } from "../auth/audit";
+
+function readCount(table: Parameters<typeof db.select>[0] extends never ? never : any): number {
+  const row = db.select({ total: count() }).from(table).get();
+  return Number(row?.total || 0);
+}
+
+export function createSystemRouter(): Router {
+  const router = Router();
+
+  router.get("/stats", (_req, res) => {
+    const jobsQueued =
+      db
+        .select({ total: count() })
+        .from(jobs)
+        .where(eq(jobs.status, "queued"))
+        .get()?.total ?? 0;
+    const jobsRunning =
+      db
+        .select({ total: count() })
+        .from(jobs)
+        .where(eq(jobs.status, "running"))
+        .get()?.total ?? 0;
+
+    const stats: SystemStats = {
+      sqliteWalMode: isWalEnabled(),
+      dbPath,
+      counts: {
+        clips: readCount(clips),
+        vodSessions: readCount(vodSessions),
+        longFormBlueprints: readCount(longFormBlueprints),
+        researchSignals: readCount(researchSignals),
+        affiliateOffers: readCount(affiliateOffers),
+        landingPages: readCount(landingPages),
+        playbookRules: readCount(playbookRules),
+        jobsQueued: Number(jobsQueued),
+        jobsRunning: Number(jobsRunning),
+        auditLogs: readCount(auditLogs),
+        secretsStored: readCount(secretsVault),
+      },
+      scheduler: jobScheduler.getStatus(),
+    };
+
+    sendOk(res, stats);
+  });
+
+  router.get("/config", (_req, res) => {
+    const rows = db.select().from(workspaceConfig).all();
+    const map: Record<string, unknown> = {};
+    for (const row of rows) {
+      map[row.key] = row.valueJson;
+    }
+    sendOk(res, { config: map });
+  });
+
+  router.put(
+    "/config/:key",
+    validateParams(z.object({ key: workspaceConfigKeySchema })),
+    validateBody(workspaceConfigPutSchema),
+    (req, res) => {
+      const key = String(req.params.key);
+      const now = new Date().toISOString();
+
+      db.insert(workspaceConfig)
+        .values({
+          key,
+          valueJson: req.body.value,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: workspaceConfig.key,
+          set: {
+            valueJson: req.body.value,
+            updatedAt: now,
+          },
+        })
+        .run();
+
+      writeAuditLog({
+        actor: "user",
+        action: "workspace_config_updated",
+        entityType: "workspace_config",
+        entityId: key,
+        status: "executed",
+        details: { userId: req.auth?.user.id ?? null },
+      });
+
+      sendOk(res, { key, value: req.body.value, updatedAt: now });
+    }
+  );
+
+  router.get("/jobs", (_req, res) => {
+    sendOk(res, { jobs: jobQueue.listJobs(50) });
+  });
+
+  router.post("/jobs", validateBody(enqueueJobSchema), (req, res) => {
+    const created = jobQueue.enqueue(req.body);
+    writeAuditLog({
+      actor: "user",
+      action: "job_enqueued",
+      entityType: "job",
+      entityId: created.id,
+      status: "executed",
+      details: { jobType: created.jobType },
+    });
+    sendOk(res, { job: created }, 201);
+  });
+
+  router.get("/audit", (_req, res) => {
+    const logs = db
+      .select()
+      .from(auditLogs)
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(60)
+      .all()
+      .map((row) => ({
+        id: row.id,
+        actor: row.actor,
+        action: row.action,
+        entityType: row.entityType,
+        entityId: row.entityId,
+        status: row.status,
+        details: row.detailsJson ?? null,
+        createdAt: row.createdAt,
+      }));
+    sendOk(res, { logs });
+  });
+
+  return router;
+}

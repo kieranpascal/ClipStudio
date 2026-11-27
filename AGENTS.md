@@ -4,3 +4,6 @@
 - Never read, modify, or index temp/ or .env files.
 - Keep files modular (no file > ~400 lines), validate all routes with Zod, protect all /api/* routes with auth middleware, and preserve 100% parity with all 61 V1 features.
 - Run npm run lint (tsc --noEmit) and npm run build at the end of every phase.
+
+- Keep Vite 7 (^7.3.8) and @vitejs/plugin-react (^5.2.0) locked (do not upgrade to Vite 8 on Windows).
+- Use Zod v4 syntax (z.string().min(1) instead of .nonempty()).

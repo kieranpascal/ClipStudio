@@ -1,0 +1,104 @@
+import type { JobType, ScheduledJobInfo } from "../../shared/types";
+import { jobQueue, type JobQueue } from "./queue";
+
+interface ScheduleDefinition {
+  id: string;
+  jobType: JobType;
+  intervalMs: number;
+  description: string;
+  lastEnqueuedAt: number | null;
+}
+
+export class JobScheduler {
+  private timer: NodeJS.Timeout | null = null;
+  private readonly definitions: ScheduleDefinition[] = [
+    {
+      id: "sched_knowledge_crawl",
+      jobType: "knowledge_crawl",
+      intervalMs: 6 * 60 * 60 * 1000,
+      description: "Periodic creator & changelog knowledge crawler",
+      lastEnqueuedAt: null,
+    },
+    {
+      id: "sched_self_learn",
+      jobType: "self_learn_cycle",
+      intervalMs: 12 * 60 * 60 * 1000,
+      description: "SelfMem playbook synthesis & hypothesis review",
+      lastEnqueuedAt: null,
+    },
+    {
+      id: "sched_email_drip",
+      jobType: "email_send",
+      intervalMs: 15 * 60 * 1000,
+      description: "Queued email sequence drip dispatcher",
+      lastEnqueuedAt: null,
+    },
+    {
+      id: "sched_backup_snapshot",
+      jobType: "backup_snapshot",
+      intervalMs: 24 * 60 * 60 * 1000,
+      description: "Daily SQLite VACUUM INTO snapshot & Markdown export",
+      lastEnqueuedAt: null,
+    },
+  ];
+
+  constructor(private readonly queue: JobQueue = jobQueue) {}
+
+  start(): void {
+    if (this.timer) return;
+    const now = Date.now();
+    for (const def of this.definitions) {
+      if (def.lastEnqueuedAt === null) {
+        def.lastEnqueuedAt = now;
+      }
+    }
+    this.timer = setInterval(() => {
+      this.tick();
+    }, 60_000);
+  }
+
+  stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  tick(nowMs = Date.now()): number {
+    let enqueued = 0;
+    for (const def of this.definitions) {
+      const last = def.lastEnqueuedAt ?? nowMs;
+      if (nowMs - last >= def.intervalMs) {
+        this.queue.enqueue({
+          jobType: def.jobType,
+          payload: { scheduledBy: def.id, triggeredAt: new Date(nowMs).toISOString() },
+        });
+        def.lastEnqueuedAt = nowMs;
+        enqueued += 1;
+      }
+    }
+    return enqueued;
+  }
+
+  getStatus(): { running: boolean; schedules: ScheduledJobInfo[] } {
+    const now = Date.now();
+    return {
+      running: Boolean(this.timer),
+      schedules: this.definitions.map((def) => {
+        const lastMs = def.lastEnqueuedAt ?? now;
+        return {
+          id: def.id,
+          jobType: def.jobType,
+          intervalMs: def.intervalMs,
+          description: def.description,
+          lastEnqueuedAt: def.lastEnqueuedAt
+            ? new Date(def.lastEnqueuedAt).toISOString()
+            : null,
+          nextRunAt: new Date(lastMs + def.intervalMs).toISOString(),
+        };
+      }),
+    };
+  }
+}
+
+export const jobScheduler = new JobScheduler();

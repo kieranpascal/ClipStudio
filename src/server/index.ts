@@ -1,0 +1,111 @@
+import "dotenv/config";
+import { createServer as createHttpServer } from "node:http";
+import path from "node:path";
+import express from "express";
+import { createServer as createViteServer } from "vite";
+import { closeDb, dbPath, isWalEnabled } from "./db/client";
+import { importV1Data } from "./db/importV1";
+import { runMigrations } from "./db/migrate";
+import { jobQueue } from "./jobs/queue";
+import { jobScheduler } from "./jobs/scheduler";
+import { requireApiAuth } from "./middleware/auth";
+import { sendError, sendOk } from "./middleware/validate";
+import { bootstrapEnvSecrets } from "./modules/auth/envBootstrap";
+import { createAuthRouter } from "./modules/auth/routes";
+import { createClipsRouter } from "./modules/clips/routes";
+import { createSystemRouter } from "./modules/system/routes";
+
+export function createApp(): express.Express {
+  const app = express();
+  app.use(express.json({ limit: "2mb" }));
+
+  app.get("/api/health", (_req, res) => {
+    sendOk(res, {
+      status: "healthy",
+      version: "2.0.0-phase1",
+      sqliteWalMode: isWalEnabled(),
+      dbPath,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.use("/api", requireApiAuth);
+  app.use("/api/auth", createAuthRouter());
+  app.use("/api/clips", createClipsRouter());
+  app.use("/api/system", createSystemRouter());
+
+  app.use("/api/{*splat}", (_req, res) => {
+    sendError(res, 404, "NOT_FOUND", "API endpoint not found");
+  });
+
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction
+    ) => {
+      const message = err instanceof Error ? err.message : "Internal server error";
+      sendError(res, 500, "INTERNAL_ERROR", message);
+    }
+  );
+
+  return app;
+}
+
+export async function startServer(): Promise<void> {
+  bootstrapEnvSecrets();
+  runMigrations();
+  const importReport = importV1Data();
+  const recovered = jobQueue.recoverStaleJobs();
+
+  jobQueue.start();
+  jobScheduler.start();
+
+  const app = createApp();
+  const rootDir = process.cwd();
+
+  if (process.env.NODE_ENV === "production") {
+    const distDir = path.join(rootDir, "dist");
+    app.use(express.static(distDir));
+    app.get("/{*splat}", (_req, res) => {
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  } else {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  const httpServer = createHttpServer(app);
+
+  const shutdown = () => {
+    jobScheduler.stop();
+    jobQueue.stop();
+    httpServer.close(() => {
+      closeDb();
+      process.exit(0);
+    });
+  };
+
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
+
+  httpServer.listen(port, "0.0.0.0", () => {
+    console.log(
+      `[ClipStudio V2] http://localhost:${port} | WAL=${isWalEnabled()} | recoveredJobs=${recovered} | v1Inserted=${JSON.stringify(importReport.inserted)}`
+    );
+  });
+}
+
+const isEntrypoint =
+  typeof process.argv[1] === "string" &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    path.resolve(import.meta.filename).toLowerCase();
+
+if (isEntrypoint) {
+  void startServer();
+}
