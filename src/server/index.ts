@@ -6,6 +6,7 @@ import { createServer as createViteServer } from "vite";
 import { closeDb, dbPath, isWalEnabled } from "./db/client";
 import { importV1Data } from "./db/importV1";
 import { runMigrations } from "./db/migrate";
+import { syncSchedulerWithBrainPolicy } from "./ai/promptCompiler";
 import { jobQueue } from "./jobs/queue";
 import { jobScheduler } from "./jobs/scheduler";
 import { requireApiAuth } from "./middleware/auth";
@@ -13,6 +14,7 @@ import { sendError, sendOk } from "./middleware/validate";
 import { bootstrapEnvSecrets } from "./modules/auth/envBootstrap";
 import { createAuthRouter } from "./modules/auth/routes";
 import { createBrainRouter } from "./modules/brain/routes";
+import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
 import { createSystemRouter } from "./modules/system/routes";
@@ -24,7 +26,7 @@ export function createApp(): express.Express {
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
-      version: "2.0.0-phase2",
+      version: "2.0.0-phase3",
       sqliteWalMode: isWalEnabled(),
       dbPath,
       timestamp: new Date().toISOString(),
@@ -62,6 +64,16 @@ export async function startServer(): Promise<void> {
   runMigrations();
   const importReport = importV1Data();
   const recovered = jobQueue.recoverStaleJobs();
+
+  jobQueue.registerHandler("self_learn_cycle", async () => {
+    const report = await runScheduledSelfLearnCycle("scheduler");
+    return {
+      summary: report.summary,
+      proposedCount: report.proposedRules.length,
+      autoPromotedCount: report.autoPromotedRuleIds.length,
+    };
+  });
+  syncSchedulerWithBrainPolicy();
 
   jobQueue.start();
   jobScheduler.start();

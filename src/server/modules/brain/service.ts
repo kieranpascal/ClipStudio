@@ -8,14 +8,19 @@ import type {
   GuideStepPreview,
   ResolveApprovalResponse,
   ScreenContext,
-  TrainingFeedbackRecord,
 } from "../../../shared/types";
 import { generateCopilotCompletion } from "../../ai/router";
 import { getToolDefinition, invokeTool, listToolSpecs } from "../../ai/toolRegistry";
 import { db } from "../../db/client";
-import { approvalGates, trainingFeedback } from "../../db/schema";
+import { approvalGates } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
 import { resolveIntentTool } from "./intentRouter";
+import {
+  advanceMission,
+  markMissionGateRejected,
+  updateMissionConfig,
+} from "./missionEngine";
+import { listTrainingFeedback, recordTrainingFeedback } from "./trainingService";
 
 function mapApprovalRow(row: typeof approvalGates.$inferSelect): ApprovalGateRecord {
   return {
@@ -147,6 +152,10 @@ export async function resolveApprovalGate(
       .where(eq(approvalGates.id, gateId))
       .run();
 
+    if (row.missionId && row.toolName.startsWith("mission_stage_")) {
+      markMissionGateRejected(row.missionId, gateId, input.note);
+    }
+
     writeAuditLog({
       actor: "user",
       action: "approval_gate_rejected",
@@ -155,6 +164,7 @@ export async function resolveApprovalGate(
       status: "rejected",
       details: {
         toolName: row.toolName,
+        missionId: row.missionId ?? null,
         note: input.note ?? null,
         userId: userId ?? null,
       },
@@ -169,14 +179,44 @@ export async function resolveApprovalGate(
     ...(input.action === "edit" && input.editedPayload ? input.editedPayload : {}),
   };
 
-  const execution: CopilotToolExecution = await invokeTool(row.toolName, finalArgs, {
-    actor: "user",
-    mode: "autonomous",
-    copilotThreadId: row.copilotThreadId ?? undefined,
-    missionId: row.missionId ?? undefined,
-    approvedGateId: gateId,
-    userId,
-  });
+  let execution: CopilotToolExecution;
+
+  if (row.missionId && row.toolName.startsWith("mission_stage_")) {
+    if (
+      input.action === "edit" &&
+      typeof finalArgs.selectedIdeaId === "string" &&
+      finalArgs.selectedIdeaId.trim()
+    ) {
+      updateMissionConfig(
+        row.missionId,
+        { selectedIdeaId: finalArgs.selectedIdeaId.trim() },
+        userId
+      );
+    }
+
+    const missionOutcome = await advanceMission(row.missionId, "step", {
+      approvedGateId: gateId,
+      userId,
+    });
+
+    execution = {
+      toolName: row.toolName,
+      gatePolicy: "ASK",
+      status: "executed",
+      estCostUsd: 0,
+      summary: `Approved & executed mission stage [${missionOutcome.executedStages.join(", ")}] for ${row.missionId}.`,
+      output: missionOutcome,
+    };
+  } else {
+    execution = await invokeTool(row.toolName, finalArgs, {
+      actor: "user",
+      mode: "autonomous",
+      copilotThreadId: row.copilotThreadId ?? undefined,
+      missionId: row.missionId ?? undefined,
+      approvedGateId: gateId,
+      userId,
+    });
+  }
 
   const nextStatus = input.action === "edit" ? "edited_approved" : "approved";
   db.update(approvalGates)
@@ -196,6 +236,7 @@ export async function resolveApprovalGate(
     status: "approved",
     details: {
       toolName: row.toolName,
+      missionId: row.missionId ?? null,
       resolutionAction: input.action,
       executionStatus: execution.status,
       executionSummary: execution.summary,
@@ -212,81 +253,4 @@ export async function resolveApprovalGate(
   };
 }
 
-export function recordTrainingFeedback(
-  input: {
-    entryType: "thumbs_up" | "thumbs_down" | "swipe_file" | "buying_intent_comment";
-    domain?: string;
-    niche?: string;
-    sourceRefId?: string;
-    contentText: string;
-    userNote?: string;
-  },
-  userId?: string
-): TrainingFeedbackRecord {
-  const id = `tfb_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
-  const now = new Date().toISOString();
-
-  db.insert(trainingFeedback)
-    .values({
-      id,
-      entryType: input.entryType,
-      domain: input.domain ?? "copilot",
-      niche: input.niche ?? null,
-      sourceRefId: input.sourceRefId ?? null,
-      contentText: input.contentText,
-      userNote: input.userNote ?? null,
-      draftReply: null,
-      processedIntoRuleId: null,
-      createdAt: now,
-    })
-    .run();
-
-  writeAuditLog({
-    actor: "user",
-    action: "training_feedback_recorded",
-    entityType: "training_feedback",
-    entityId: id,
-    status: "executed",
-    details: {
-      entryType: input.entryType,
-      domain: input.domain ?? "copilot",
-      userId: userId ?? null,
-    },
-  });
-
-  return {
-    id,
-    entryType: input.entryType,
-    domain: input.domain ?? "copilot",
-    niche: input.niche ?? null,
-    sourceRefId: input.sourceRefId ?? null,
-    contentText: input.contentText,
-    userNote: input.userNote ?? null,
-    draftReply: null,
-    processedIntoRuleId: null,
-    createdAt: now,
-  };
-}
-
-export function listTrainingFeedback(limit = 30): TrainingFeedbackRecord[] {
-  return db
-    .select()
-    .from(trainingFeedback)
-    .orderBy(desc(trainingFeedback.createdAt))
-    .limit(limit)
-    .all()
-    .map((f) => ({
-      id: f.id,
-      entryType: f.entryType as TrainingFeedbackRecord["entryType"],
-      domain: f.domain,
-      niche: f.niche,
-      sourceRefId: f.sourceRefId,
-      contentText: f.contentText,
-      userNote: f.userNote,
-      draftReply: f.draftReply,
-      processedIntoRuleId: f.processedIntoRuleId,
-      createdAt: f.createdAt,
-    }));
-}
-
-export { listToolSpecs };
+export { listToolSpecs, listTrainingFeedback, recordTrainingFeedback };

@@ -1,9 +1,16 @@
-import { Brain, Cpu, Database, HardDrive, MessageSquarePlus, Sparkles } from "lucide-react";
+import { ArrowUpRight, Brain, Cpu, Database, HardDrive, MessageSquarePlus, Sparkles } from "lucide-react";
 import { useState } from "react";
 import type { DashboardSummaryResponse } from "../../../shared/types";
 import { useTrainingFeedbackMutation } from "../../api/brain";
+import { useMissionsList } from "../../api/missions";
+import {
+  useBrainFeedback,
+  usePlaybookRules,
+  usePromoteFeedbackMutation,
+} from "../../api/playbook";
 import { useEnqueueJobMutation } from "../../api/system";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
+import { useUiStore } from "../../stores/uiStore";
 
 export function AiBrainLens({
   data,
@@ -12,11 +19,30 @@ export function AiBrainLens({
   data: DashboardSummaryResponse;
   compact: boolean;
 }) {
-  const { playbookSummary, missions, feedbackStream, systemHealth } = data.aiBrain;
+  const { setActiveWorkspace } = useUiStore();
+  const { playbookSummary, systemHealth } = data.aiBrain;
+
+  const liveRulesQuery = usePlaybookRules(true);
+  const liveMissionsQuery = useMissionsList(true);
+  const liveFeedbackQuery = useBrainFeedback(true);
+
   const [swipeNote, setSwipeNote] = useState("");
   const feedbackMutation = useTrainingFeedbackMutation();
+  const promoteMutation = usePromoteFeedbackMutation();
   const backupMutation = useEnqueueJobMutation();
   const pad = compact ? "p-3" : "p-4";
+
+  const rules = liveRulesQuery.data?.rules || playbookSummary.recentChanges;
+  const missions = liveMissionsQuery.data?.missions || [];
+  const feedbackItems = liveFeedbackQuery.data?.feedback || data.aiBrain.feedbackStream.items;
+
+  const provenCount = rules.filter((r) => r.status === "proven_winner").length;
+  const testingHypoCount = rules.filter(
+    (r) => r.status === "testing" || r.status === "hypothesis"
+  ).length;
+  const retiredAntiCount = rules.filter(
+    (r) => r.status === "retired_fatigued" || r.isAntiPattern
+  ).length;
 
   const submitSwipeNote = () => {
     if (!swipeNote.trim()) return;
@@ -34,23 +60,32 @@ export function AiBrainLens({
   return (
     <div className={`${compact ? "p-3.5 space-y-3.5" : "p-5 space-y-5"} flex-1`}>
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        {/* Recent SelfMem Playbook Changes */}
+        {/* Live SelfMem Playbook Rules */}
         <section
           className={`xl:col-span-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] ${pad} space-y-3`}
         >
           <StudioSectionHeader
             zone="telemetry"
             title="SelfMem Playbook Rules & Lifecycle Changes"
-            detail={`${playbookSummary.provenWinners} proven · ${playbookSummary.testing} testing · ${playbookSummary.antiPatterns} anti-patterns`}
-            rightSlot={<Brain className="w-4 h-4 text-[#E1392B]" />}
+            detail={`${provenCount} proven · ${testingHypoCount} testing/hypo · ${retiredAntiCount} retired/anti`}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setActiveWorkspace("brain")}
+                className="h-7 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-[11px] font-semibold inline-flex items-center gap-1 hover:border-[#E1392B]"
+              >
+                <Brain className="w-3.5 h-3.5 text-[#E1392B]" />
+                <span>Open AI Brain Workspace</span>
+              </button>
+            }
           />
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             {[
-              { label: "Total Rules", val: playbookSummary.total, cls: "" },
-              { label: "Proven Winners", val: playbookSummary.provenWinners, cls: "text-[#10B981]" },
-              { label: "Testing / Hypo", val: playbookSummary.testing + playbookSummary.hypotheses, cls: "text-[#F59E0B]" },
-              { label: "Retired / Anti", val: playbookSummary.retired + playbookSummary.antiPatterns, cls: "text-[#E1392B]" },
+              { label: "Total Rules", val: rules.length, cls: "" },
+              { label: "Proven Winners", val: provenCount, cls: "text-[#10B981]" },
+              { label: "Testing / Hypo", val: testingHypoCount, cls: "text-[#F59E0B]" },
+              { label: "Retired / Anti", val: retiredAntiCount, cls: "text-[#E1392B]" },
             ].map((s) => (
               <div
                 key={s.label}
@@ -65,13 +100,13 @@ export function AiBrainLens({
           </div>
 
           <div className="space-y-1.5 max-h-64 overflow-y-auto">
-            {playbookSummary.recentChanges.map((rule) => (
+            {rules.slice(0, 8).map((rule) => (
               <div
                 key={rule.id}
                 className="px-3 py-2 rounded-xs border border-[#DCE2EC] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] flex items-start justify-between gap-2 text-xs"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
                     <span className="px-1.5 py-0.2 rounded-[2px] bg-[#E1392B]/15 text-[#E1392B] uppercase font-semibold">
                       {rule.domain}
                     </span>
@@ -96,9 +131,9 @@ export function AiBrainLens({
                 </div>
               </div>
             ))}
-            {playbookSummary.recentChanges.length === 0 && (
+            {rules.length === 0 && (
               <div className="text-xs text-slate-500 py-5 text-center">
-                No SelfMem Playbook rules recorded yet.
+                No SelfMem Playbook rules recorded yet. Open AI Brain & Training to add or distill rules.
               </div>
             )}
           </div>
@@ -169,7 +204,7 @@ export function AiBrainLens({
         </section>
       </div>
 
-      {/* 12-Stage Missions + Swipe File & Feedback Stream */}
+      {/* Live 12-Stage Missions + Swipe File & Feedback Stream */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <section
           className={`rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] ${pad} space-y-3`}
@@ -178,11 +213,20 @@ export function AiBrainLens({
             zone="telemetry"
             title="Active 12-Stage Mission Progress"
             detail={`${missions.length} mission(s) in SQLite`}
-            rightSlot={<Sparkles className="w-4 h-4 text-[#F59E0B]" />}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setActiveWorkspace("brain")}
+                className="text-[11px] font-mono font-semibold text-[#E1392B] hover:underline inline-flex items-center gap-1"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Manage Missions</span>
+              </button>
+            }
           />
           <div className="space-y-2">
-            {missions.map((m) => {
-              const pct = Math.min(100, Math.round((m.currentStageIndex / m.totalStages) * 100));
+            {missions.slice(0, 6).map((m) => {
+              const pct = Math.min(100, Math.round((m.currentStageIndex / 12) * 100));
               return (
                 <div
                   key={m.id}
@@ -191,7 +235,7 @@ export function AiBrainLens({
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold truncate">{m.prompt}</span>
                     <span className="font-mono text-[11px] text-[#E1392B] font-bold shrink-0">
-                      Stage {m.currentStageIndex}/{m.totalStages}
+                      Stage {m.currentStageIndex}/12 · {m.status}
                     </span>
                   </div>
                   <div className="h-1.5 rounded-[1px] bg-[#E2E8F0] dark:bg-[#080A0F] overflow-hidden">
@@ -202,7 +246,7 @@ export function AiBrainLens({
             })}
             {missions.length === 0 && (
               <div className="text-xs text-slate-500 py-6 text-center">
-                No 12-Stage Missions started yet (Phase 3 activates the autonomous mission runner).
+                No 12-Stage Missions started yet. Open AI Brain & Training to launch an autonomous mission.
               </div>
             )}
           </div>
@@ -214,7 +258,7 @@ export function AiBrainLens({
           <StudioSectionHeader
             zone="action"
             title="Swipe File & Training Feedback Stream"
-            detail={`${feedbackStream.items.length} recent entries`}
+            detail={`${feedbackItems.length} recent entries`}
           />
 
           <div className="flex items-center gap-2">
@@ -237,21 +281,34 @@ export function AiBrainLens({
           </div>
 
           <div className="space-y-1.5 max-h-52 overflow-y-auto">
-            {feedbackStream.items.map((item) => (
+            {feedbackItems.slice(0, 10).map((item) => (
               <div
                 key={item.id}
-                className="px-3 py-2 rounded-xs border border-[#DCE2EC] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] text-xs space-y-0.5"
+                className="px-3 py-2 rounded-xs border border-[#DCE2EC] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] text-xs space-y-1"
               >
                 <div className="flex items-center justify-between font-mono text-[10px] text-slate-500">
                   <span className="uppercase font-semibold text-[#10B981]">
                     {item.entryType} · {item.domain || "general"}
                   </span>
-                  <span>{item.createdAt.slice(0, 10)}</span>
+                  <div className="flex items-center gap-2">
+                    {!item.processedIntoRuleId && (
+                      <button
+                        type="button"
+                        disabled={promoteMutation.isPending}
+                        onClick={() => promoteMutation.mutate({ feedbackId: item.id })}
+                        className="text-[#E1392B] hover:underline inline-flex items-center gap-0.5 font-semibold"
+                      >
+                        <ArrowUpRight className="w-3 h-3" />
+                        <span>Promote</span>
+                      </button>
+                    )}
+                    <span>{item.createdAt.slice(0, 10)}</span>
+                  </div>
                 </div>
                 <div className="text-[#0B1120] dark:text-[#F8FAFC]">{item.contentText}</div>
               </div>
             ))}
-            {feedbackStream.items.length === 0 && (
+            {feedbackItems.length === 0 && (
               <div className="text-xs text-slate-500 py-4 text-center">
                 No training feedback logged yet. Rate Copilot responses or add a Swipe File note above.
               </div>

@@ -83,6 +83,8 @@ export function useResolveApprovalMutation() {
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["brain", "approvals"] });
+      void qc.invalidateQueries({ queryKey: ["brain", "missions"] });
+      void qc.invalidateQueries({ queryKey: ["brain", "playbook"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
       void qc.invalidateQueries({ queryKey: ["clips"] });
       void qc.invalidateQueries({ queryKey: ["system"] });
@@ -106,6 +108,8 @@ export function useTrainingFeedbackMutation() {
         body: JSON.stringify(input),
       }),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["brain", "feedback"] });
+      void qc.invalidateQueries({ queryKey: ["brain", "swipe-file"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
       void qc.invalidateQueries({ queryKey: ["system", "audit"] });
     },

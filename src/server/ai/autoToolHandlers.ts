@@ -5,12 +5,12 @@ import {
   affiliateOffers,
   clips,
   experiments,
-  playbookRules,
   researchSignals,
   trainingFeedback,
 } from "../db/schema";
 import { jobQueue } from "../jobs/queue";
 import { getDashboardSummary } from "../modules/dashboard/service";
+import { runGroundedReflection } from "./reflection";
 
 export interface ToolExecutionResult {
   summary: string;
@@ -101,33 +101,32 @@ export async function runDraftHooksAndScripts(args: {
     ? db.select().from(clips).where(eq(clips.id, args.clipId)).get()
     : db.select().from(clips).orderBy(desc(clips.updatedAt)).limit(1).get();
 
-  const rules = db
-    .select()
-    .from(playbookRules)
-    .where(eq(playbookRules.domain, "hook"))
-    .orderBy(desc(playbookRules.confidenceScore))
-    .limit(4)
-    .all();
-
   const subject = args.topic || clip?.title || "High-Retention Creator Workflow";
   const niche = args.niche || clip?.niche || "tech-ai";
+  const platform = clip?.sourcePlatform || "YouTube Shorts";
+
+  const reflection = await runGroundedReflection({
+    domain: "hook",
+    niche,
+    platform,
+    topic: subject,
+    maxPasses: 2,
+  });
 
   return {
-    summary: `Drafted 3 distinct hook variants + 3-beat script outline for "${subject}" (${niche}).`,
+    summary: `Drafted 3 distinct hook variants + reflected 3-beat script for "${subject}" (${niche}, score=${reflection.finalScore}/100, passes=${reflection.passesUsed}).`,
     output: {
       topic: subject,
       niche,
-      rulesReferenced: rules.map((r) => r.ruleText),
+      platform,
+      rulesApplied: reflection.rulesApplied,
+      reflectionTrace: reflection,
       hooks: [
         `Pattern Interrupt: Most ${niche} creators miss the 2-second frame shift in "${subject}".`,
         `Proof-First: Before/after retention jump on "${subject}" without extra ad spend.`,
         `Curiosity Gap: Why "${subject}" outperforms 30s templates when paced under 45s.`,
       ],
-      beats: [
-        "0-3s: Cold open visual proof + kinetic 4-word hook banner",
-        "3-22s: Tension escalation + concrete step breakdown",
-        "22-38s: Payoff + single clear CTA into /lp bridge page",
-      ],
+      beats: reflection.finalOutput.split("\n").filter(Boolean),
     },
   };
 }
@@ -169,14 +168,24 @@ export async function runDraftEmailCopy(args: {
 
   const partner = offer?.partnerName || "Featured Partner Stack";
   const niche = args.niche || offer?.niche || "creator";
+  const goal = args.goal || "Convert opt-in leads into recurring offer trials";
+
+  const reflection = await runGroundedReflection({
+    domain: "email_subject",
+    niche,
+    topic: `${partner}: ${goal}`,
+    maxPasses: 2,
+  });
 
   return {
-    summary: `Drafted 3-step email drip (Day 0, Day 2, Day 5) with Subject A/B variants for ${partner}.`,
+    summary: `Drafted 3-step email drip (Day 0, Day 2, Day 5) with reflected Subject A/B variants for ${partner} (score=${reflection.finalScore}/100).`,
     output: {
       offerId: offer?.id ?? null,
       partnerName: partner,
       niche,
-      goal: args.goal || "Convert opt-in leads into recurring offer trials",
+      goal,
+      rulesApplied: reflection.rulesApplied,
+      reflectionTrace: reflection,
       steps: [
         {
           day: 0,

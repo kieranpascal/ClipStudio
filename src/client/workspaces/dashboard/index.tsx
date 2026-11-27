@@ -1,7 +1,8 @@
-import { BookmarkCheck, BookmarkPlus, Columns3, LayoutList, Sparkles } from "lucide-react";
+import { BookmarkCheck, BookmarkPlus, Columns3, Database, LayoutList, Sparkles } from "lucide-react";
 import type { DashboardLens } from "../../../shared/types";
 import { useUpdatePreferencesMutation } from "../../api/auth";
 import { useDashboardSummary } from "../../api/dashboard";
+import { useSeedDemoMutation } from "../../api/system";
 import {
   StudioPageHeader,
   StudioSubNavBar,
@@ -37,6 +38,7 @@ export function DashboardWorkspace() {
 
   const summaryQuery = useDashboardSummary(dataMode, isAuthed);
   const updatePrefs = useUpdatePreferencesMutation();
+  const seedDemoMutation = useSeedDemoMutation();
   const data = summaryQuery.data;
 
   const savedDefaultLens =
@@ -155,6 +157,19 @@ export function DashboardWorkspace() {
             >
               Vault
             </button>
+
+            {data && data.pipeline.clips.length === 0 && user?.role === "owner" && (
+              <button
+                type="button"
+                disabled={seedDemoMutation.isPending}
+                onClick={() => seedDemoMutation.mutate()}
+                className="h-8 px-2.5 rounded-xs border border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#10B981]/20 disabled:opacity-50"
+                title="Load starter demo clips, offers, experiments & SelfMem rules into SQLite"
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>{seedDemoMutation.isPending ? "Loading..." : "Load Starter Demo Data"}</span>
+              </button>
+            )}
           </div>
         }
       />

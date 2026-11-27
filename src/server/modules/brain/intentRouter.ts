@@ -65,7 +65,7 @@ export function resolveIntentTool(
     };
   }
 
-  if (/\b(bake|promote)\b.*\b(rule|playbook|default|strategy)\b/.test(lower)) {
+  if (/\b(bake)\b.*\b(rule|playbook|default|strategy)\b/.test(lower)) {
     return {
       toolName: "bake_strategy_rule_into_defaults",
       args: {
@@ -73,6 +73,59 @@ export function resolveIntentTool(
         ruleText: message.slice(0, 180),
         rationale: "Promoted via Copilot command",
       },
+    };
+  }
+
+  if (/\b(launch|start)\b.*\b(mission|12-stage)\b/.test(lower)) {
+    return {
+      toolName: "launch_autonomous_mission",
+      args: {
+        prompt: message.slice(0, 240),
+        nicheFocus: "tech-ai",
+        autonomyMode: lower.includes("full") ? "full-auto" : "approval-gates",
+      },
+    };
+  }
+
+  if (/\b(advance|next stage|resume)\b.*\b(mission)\b/.test(lower)) {
+    return {
+      toolName: "advance_autonomous_mission",
+      args: { mode: "until-gate" },
+    };
+  }
+
+  if (/\b(reflect|critique|2-pass)\b/.test(lower)) {
+    return {
+      toolName: "run_grounded_reflection",
+      args: {
+        domain: lower.includes("email") ? "email_subject" : lower.includes("caption") ? "caption" : "hook",
+        topic: screenContext.selectedEntityLabel || message.slice(0, 140),
+        maxPasses: 2,
+      },
+    };
+  }
+
+  if (/\b(playbook|selfmem|prompt preview|rules)\b/.test(lower)) {
+    if (/\b(add|create|promote|demote|retire|delete)\b/.test(lower)) {
+      const op = lower.includes("promote")
+        ? "promote"
+        : lower.includes("retire")
+          ? "retire"
+          : lower.includes("demote")
+            ? "demote"
+            : "add";
+      return {
+        toolName: "manage_playbook_rule",
+        args: {
+          operation: op,
+          domain: "hook",
+          ruleText: message.slice(0, 200),
+        },
+      };
+    }
+    return {
+      toolName: "read_playbook_rules",
+      args: { domain: "hook" },
     };
   }
 

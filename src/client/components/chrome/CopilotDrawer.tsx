@@ -230,6 +230,8 @@ export function CopilotDrawer() {
           {[
             { label: "Summarize Dashboard (AUTO)", prompt: "Summarize live dashboard metrics" },
             { label: "Draft Hooks (AUTO)", prompt: "Draft 3 hooks and script beats for the current clip" },
+            { label: "Reflect Hook (AUTO)", prompt: "Run 2-pass grounded reflection on hook for current clip" },
+            { label: "Launch Mission (AUTO)", prompt: "Launch a 12-stage tech-ai mission with approval gates" },
             { label: "Publish Clip (ASK)", prompt: "Publish the latest clip live" },
             { label: "Send Broadcast (ASK)", prompt: "Send email broadcast to active subscribers" },
           ].map((chip) => (

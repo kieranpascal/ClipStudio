@@ -23,8 +23,9 @@ import {
 } from "../../db/schema";
 import { jobQueue } from "../../jobs/queue";
 import { jobScheduler } from "../../jobs/scheduler";
-import { sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { writeAuditLog } from "../auth/audit";
+import { runIdempotentDemoSeed } from "./seedDemo";
 
 function readCount(table: Parameters<typeof db.select>[0] extends never ? never : any): number {
   const row = db.select({ total: count() }).from(table).get();
@@ -150,6 +151,15 @@ export function createSystemRouter(): Router {
         createdAt: row.createdAt,
       }));
     sendOk(res, { logs });
+  });
+
+  router.post("/seed-demo", (req, res) => {
+    if (req.auth?.user.role !== "owner") {
+      sendError(res, 403, "FORBIDDEN", "Only the workspace owner can load starter demo data");
+      return;
+    }
+    const outcome = runIdempotentDemoSeed(req.auth.user.id);
+    sendOk(res, outcome, outcome.seeded ? 201 : 200);
   });
 
   return router;

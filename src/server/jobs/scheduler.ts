@@ -5,6 +5,7 @@ interface ScheduleDefinition {
   id: string;
   jobType: JobType;
   intervalMs: number;
+  enabled: boolean;
   description: string;
   lastEnqueuedAt: number | null;
 }
@@ -16,6 +17,7 @@ export class JobScheduler {
       id: "sched_knowledge_crawl",
       jobType: "knowledge_crawl",
       intervalMs: 6 * 60 * 60 * 1000,
+      enabled: true,
       description: "Periodic creator & changelog knowledge crawler",
       lastEnqueuedAt: null,
     },
@@ -23,6 +25,7 @@ export class JobScheduler {
       id: "sched_self_learn",
       jobType: "self_learn_cycle",
       intervalMs: 12 * 60 * 60 * 1000,
+      enabled: true,
       description: "SelfMem playbook synthesis & hypothesis review",
       lastEnqueuedAt: null,
     },
@@ -30,6 +33,7 @@ export class JobScheduler {
       id: "sched_email_drip",
       jobType: "email_send",
       intervalMs: 15 * 60 * 1000,
+      enabled: true,
       description: "Queued email sequence drip dispatcher",
       lastEnqueuedAt: null,
     },
@@ -37,12 +41,24 @@ export class JobScheduler {
       id: "sched_backup_snapshot",
       jobType: "backup_snapshot",
       intervalMs: 24 * 60 * 60 * 1000,
+      enabled: true,
       description: "Daily SQLite VACUUM INTO snapshot & Markdown export",
       lastEnqueuedAt: null,
     },
   ];
 
   constructor(private readonly queue: JobQueue = jobQueue) {}
+
+  setJobInterval(jobType: JobType, intervalMs: number | null): void {
+    const def = this.definitions.find((d) => d.jobType === jobType);
+    if (!def) return;
+    if (intervalMs === null || intervalMs <= 0) {
+      def.enabled = false;
+      return;
+    }
+    def.enabled = true;
+    def.intervalMs = intervalMs;
+  }
 
   start(): void {
     if (this.timer) return;
@@ -67,6 +83,7 @@ export class JobScheduler {
   tick(nowMs = Date.now()): number {
     let enqueued = 0;
     for (const def of this.definitions) {
+      if (!def.enabled) continue;
       const last = def.lastEnqueuedAt ?? nowMs;
       if (nowMs - last >= def.intervalMs) {
         this.queue.enqueue({

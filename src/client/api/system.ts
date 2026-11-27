@@ -4,6 +4,7 @@ import type {
   ClipRecord,
   JobRecord,
   JobType,
+  SeedDemoResponse,
   SystemStats,
   WorkspaceConfigKey,
 } from "../../shared/types";
@@ -90,5 +91,19 @@ export function useClipsList(enabled: boolean) {
     queryKey: ["clips", "list"],
     queryFn: () => apiFetch<{ clips: ClipRecord[]; total: number }>("/api/clips"),
     enabled,
+  });
+}
+
+export function useSeedDemoMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<SeedDemoResponse>("/api/system/seed-demo", { method: "POST" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
+      void qc.invalidateQueries({ queryKey: ["clips"] });
+      void qc.invalidateQueries({ queryKey: ["brain"] });
+      void qc.invalidateQueries({ queryKey: ["system"] });
+    },
   });
 }
