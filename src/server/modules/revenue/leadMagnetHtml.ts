@@ -37,8 +37,10 @@ export function renderLeadMagnetHtml(
     headline: string;
     ctaHeadline: string;
     platform?: string;
+    cspNonce?: string;
   }
 ): string {
+  const nonceAttr = activeVariant?.cspNonce ? ` nonce="${escapeHtml(activeVariant.cspNonce)}"` : "";
   const cleanSlug = normalizeSlug(magnet.slug);
   const safeHref = resolveSafeCtaHref(magnet.ctaUrl);
   const formatBadge = magnet.format.replace(/_/g, " ").toUpperCase();
@@ -104,7 +106,7 @@ export function renderLeadMagnetHtml(
     <div class="top">
       <div class="badge">/lm/${escapeHtml(cleanSlug)} · ${escapeHtml(formatBadge)} · ${escapeHtml(magnet.niche || "creator")} · VAR ${escapeHtml(variantKey)}</div>
       <div class="actions">
-        <button type="button" class="btn-ghost" onclick="window.print()">Print / Save PDF</button>
+        <button type="button" class="btn-ghost" id="print-btn">Print / Save PDF</button>
         <a class="btn-ghost" href="/lm/${escapeHtml(cleanSlug)}?format=md">Download .MD</a>
       </div>
     </div>
@@ -126,6 +128,9 @@ export function renderLeadMagnetHtml(
       <strong>FTC / UK ASA Affiliate Disclosure (#ad):</strong> ${escapeHtml(magnet.disclosureText)}
     </footer>
   </main>
+  <script${nonceAttr}>
+    document.getElementById('print-btn')?.addEventListener('click', function () { window.print(); });
+  </script>
 </body>
 </html>`;
 }

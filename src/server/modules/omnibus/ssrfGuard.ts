@@ -46,7 +46,7 @@ export function assertPublicHttpsUrl(
 ): string {
   const label = opts?.label || "Endpoint URL";
   const trimmed = typeof rawUrl === "string" ? rawUrl.trim() : "";
-  if (!trimmed || /[\s\r\n\0]/.test(trimmed)) {
+  if (!trimmed || /[\s\r\n\0]|%0[da]|%00/i.test(trimmed)) {
     throw new Error(`SSRF_BLOCKED:${label} must be a non-empty URL without whitespace.`);
   }
 

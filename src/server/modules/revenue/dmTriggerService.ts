@@ -366,26 +366,25 @@ export function matchIncomingComment(
 export function verifyDmWebhookSignature(
   rawBody: string,
   signatureHeader?: string
-): { ok: true } | { ok: false; message: string } {
+): { ok: true } | { ok: false; status: 401 | 403; code: string; message: string } {
   let secret: string | null = null;
-  try {
-    secret = getDecryptedVaultSecret("DM_WEBHOOK_SECRET");
-  } catch {
-    secret = null;
-  }
+  try { secret = getDecryptedVaultSecret("DM_WEBHOOK_SECRET"); } catch { secret = null; }
   secret = secret || process.env.DM_WEBHOOK_SECRET || null;
   if (!secret) {
-    return { ok: false, message: "DM_WEBHOOK_SECRET is not configured in Secrets Vault or env." };
+    return { ok: false, status: 403, code: "WEBHOOK_SECRET_NOT_CONFIGURED", message: "DM_WEBHOOK_SECRET is not configured in Secrets Vault or env." };
   }
   if (!signatureHeader || !signatureHeader.trim()) {
-    return { ok: false, message: "Missing X-ClipStudio-Signature HMAC-SHA256 header." };
+    return { ok: false, status: 401, code: "MISSING_WEBHOOK_SIGNATURE", message: "Missing X-ClipStudio-Signature HMAC-SHA256 header." };
   }
-  const cleanSig = signatureHeader.trim().replace(/^sha256=/i, "");
-  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
-  const a = Buffer.from(cleanSig, "hex");
-  const b = Buffer.from(expected, "hex");
-  if (a.length !== b.length || a.length === 0 || !crypto.timingSafeEqual(a, b)) {
-    return { ok: false, message: "Invalid DM webhook HMAC signature." };
+  const cleanSig = signatureHeader.trim().replace(/^sha256=/i, "").toLowerCase();
+  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex").toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(cleanSig)) {
+    return { ok: false, status: 403, code: "INVALID_WEBHOOK_SIGNATURE", message: "Invalid DM webhook HMAC signature." };
+  }
+  const a = Buffer.from(cleanSig, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { ok: false, status: 403, code: "INVALID_WEBHOOK_SIGNATURE", message: "Invalid DM webhook HMAC signature." };
   }
   return { ok: true };
 }

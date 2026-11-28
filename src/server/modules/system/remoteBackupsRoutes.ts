@@ -9,6 +9,8 @@ import {
   updateComputeRoutingSchema,
   updateRemoteBridgeSchema,
 } from "../../../shared/schemas";
+import { requireBrowserScope } from "../../middleware/auth";
+import { hasTraversalPayload, isPathSegmentSafe } from "../../middleware/pathSafety";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import {
   createAtomicSnapshot,
@@ -52,11 +54,11 @@ export function createSystemPhase8Router(): Router {
     sendOk(res, getRemoteBridgeState());
   });
 
-  router.put("/remote/config", validateBody(updateRemoteBridgeSchema), (req, res) => {
+  router.put("/remote/config", requireBrowserScope, validateBody(updateRemoteBridgeSchema), (req, res) => {
     sendOk(res, updateRemoteBridgeConfig(req.body, req.auth?.user.id));
   });
 
-  router.post("/remote/webhook", validateBody(saveRemoteWebhookSchema), (req, res) => {
+  router.post("/remote/webhook", requireBrowserScope, validateBody(saveRemoteWebhookSchema), (req, res) => {
     const out = saveRemoteWebhook(req.body.provider, req.body.webhookUrl, req.auth?.user.id);
     if (!out.ok) {
       sendError(res, 400, "SSRF_WEBHOOK_REJECTED", out.error);
@@ -92,12 +94,18 @@ export function createSystemPhase8Router(): Router {
 
   router.post(
     "/backups/:id/restore",
+    requireBrowserScope,
     validateParams(idParamSchema),
     validateBody(restoreBackupSchema),
     async (req, res, next) => {
+      const id = String(req.params.id);
+      if (hasTraversalPayload(req.originalUrl) || !isPathSegmentSafe(id)) {
+        sendError(res, 400, "INVALID_BACKUP_ID", "Invalid backup identifier");
+        return;
+      }
       try {
         const out = await restoreBackupSnapshot(
-          String(req.params.id),
+          id,
           req.body,
           "user",
           req.auth?.user.id
@@ -124,7 +132,12 @@ export function createSystemPhase8Router(): Router {
   });
 
   router.get("/backups/:id/download", validateParams(idParamSchema), (req, res) => {
-    const resolved = resolveBackupDownloadPath(String(req.params.id));
+    const id = String(req.params.id);
+    if (hasTraversalPayload(req.originalUrl) || !isPathSegmentSafe(id)) {
+      sendError(res, 400, "INVALID_BACKUP_ID", "Invalid backup identifier");
+      return;
+    }
+    const resolved = resolveBackupDownloadPath(id);
     if (!resolved) {
       sendError(res, 404, "BACKUP_NOT_FOUND", "Backup artifact not found");
       return;

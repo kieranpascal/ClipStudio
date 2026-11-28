@@ -8,15 +8,17 @@ export const safeHttpUrlSchema = z
   .max(2000)
   .refine(
     (val) => {
-      if (/[\r\n\0]/.test(val)) return false;
+      if (/[\s\r\n\0]|%0[da]|%00/i.test(val)) return false;
+      if (!/^https?:\/\//i.test(val)) return false;
       try {
         const parsed = new URL(val);
+        if (parsed.username || parsed.password) return false;
         return parsed.protocol === "http:" || parsed.protocol === "https:";
       } catch {
         return false;
       }
     },
-    { message: "URL must be a valid http:// or https:// address" }
+    { message: "URL must be a valid http:// or https:// address without credentials or control characters" }
   );
 
 export const offerTrackSchema = z.enum([
@@ -52,7 +54,7 @@ export const createAffiliateOfferSchema = z.object({
   track: offerTrackSchema.default("evergreen_recurring"),
   payoutModel: payoutModelSchema.default("monthly_recurring"),
   offerHook: z.string().trim().min(1).max(280),
-  destinationUrl: safeHttpUrlSchema,
+  destinationUrl: strictPublicUrlSchema,
   commissionPct: z.number().min(0).max(100).default(25),
   cookieDays: z.number().int().min(1).max(3650).default(30),
   estEpcUsd: z.number().min(0).max(1000).default(1.5),

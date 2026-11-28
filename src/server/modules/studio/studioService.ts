@@ -17,6 +17,7 @@ import type {
 import { db, resolveDataDir } from "../../db/client";
 import { clipMediaAssets, clips, workspaceConfig } from "../../db/schema";
 import { jobQueue } from "../../jobs/queue";
+import { resolveInsideBoundary } from "../../middleware/pathSafety";
 import { evaluateSubtitleCollision } from "../../render/subtitleGuard";
 import { writeAuditLog } from "../auth/audit";
 import { mapAssetRow, mapClipRow } from "../clips/service";
@@ -382,11 +383,7 @@ export function resolveSafeAssetFile(assetId: string): {
     .get();
   if (!asset || !asset.filePath) return null;
 
-  const dataRoot = path.resolve(resolveDataDir());
-  const resolved = path.resolve(asset.filePath);
-  if (!resolved.startsWith(dataRoot + path.sep) && resolved !== dataRoot) {
-    return null;
-  }
-  if (!fs.existsSync(resolved)) return null;
+  const resolved = resolveInsideBoundary(resolveDataDir(), asset.filePath);
+  if (!resolved || !fs.existsSync(resolved)) return null;
   return { filePath: resolved, title: asset.title, assetRole: asset.assetRole };
 }

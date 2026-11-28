@@ -1,7 +1,8 @@
 import type { MediaKitLivePayload } from "../../../shared/types";
 import { escapeHtml } from "../affiliates/urlSafety";
 
-export function renderMediaKitHtml(payload: MediaKitLivePayload): string {
+export function renderMediaKitHtml(payload: MediaKitLivePayload, cspNonce?: string): string {
+  const nonceAttr = cspNonce ? ` nonce="${escapeHtml(cspNonce)}"` : "";
   const { config, metrics, rateCard, activeSponsors } = payload;
   const niches =
     config.featuredNiches.length > 0 ? config.featuredNiches : [config.niche || "tech-ai"];
@@ -90,7 +91,7 @@ export function renderMediaKitHtml(payload: MediaKitLivePayload): string {
         : ""
     }
   </div>
-  <script>
+  <script${nonceAttr}>
     const base = ${Number(config.basePostRateUsd)};
     const bundleCount = ${Math.max(2, Number(config.bundlePostsCount || 5))};
     const bundleDiscount = ${Number(config.bundleDiscountPct || 15)};

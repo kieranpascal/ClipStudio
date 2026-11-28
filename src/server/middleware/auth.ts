@@ -79,3 +79,20 @@ export function requireApiAuth(req: Request, res: Response, next: NextFunction):
   }
   requireAuth(req, res, next);
 }
+
+export function requireBrowserScope(req: Request, res: Response, next: NextFunction): void {
+  if (!req.auth) {
+    sendError(res, 401, "UNAUTHORIZED", "Authentication required");
+    return;
+  }
+  if (req.auth.scope !== "browser") {
+    sendError(
+      res,
+      403,
+      "FORBIDDEN_SCOPE",
+      "This owner administration endpoint requires a browser session and cannot be accessed with an MCP or worker Bearer token."
+    );
+    return;
+  }
+  next();
+}

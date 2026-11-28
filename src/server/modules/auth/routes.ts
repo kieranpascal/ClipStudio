@@ -10,6 +10,7 @@ import {
 import {
   extractRequestToken,
   requireAuth,
+  requireBrowserScope,
   SESSION_COOKIE_NAME,
 } from "../../middleware/auth";
 import { authRateLimiter } from "../../middleware/rateLimit";
@@ -62,7 +63,9 @@ export function createAuthRouter(): Router {
     validateBody(registerSchema),
     (req, res) => {
       try {
+        const prior = extractRequestToken(req);
         const result = registerUser(req.body);
+        if (prior) revokeSessionToken(prior);
         setSessionCookie(req, res, result.token, result.expiresAt);
         sendOk(res, { user: result.user, expiresAt: result.expiresAt }, 201);
       } catch (err) {
@@ -80,11 +83,13 @@ export function createAuthRouter(): Router {
     authRateLimiter,
     validateBody(loginSchema),
     (req, res) => {
+      const prior = extractRequestToken(req);
       const result = loginUser(req.body);
       if (!result) {
         sendError(res, 401, "INVALID_CREDENTIALS", "Invalid email or password");
         return;
       }
+      if (prior) revokeSessionToken(prior);
       setSessionCookie(req, res, result.token, result.expiresAt);
       sendOk(res, { user: result.user, expiresAt: result.expiresAt });
     }
@@ -93,7 +98,12 @@ export function createAuthRouter(): Router {
   router.post("/logout", (req, res) => {
     const token = extractRequestToken(req);
     if (token) revokeSessionToken(token);
-    res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
+    res.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isRequestHttps(req),
+      path: "/",
+    });
     sendOk(res, { signedOut: true });
   });
 
@@ -107,6 +117,7 @@ export function createAuthRouter(): Router {
   router.patch(
     "/preferences",
     requireAuth,
+    requireBrowserScope,
     validateBody(updatePreferencesSchema),
     (req, res) => {
       const updated = updateUserPreferences(req.auth!.user.id, req.body);
@@ -117,6 +128,7 @@ export function createAuthRouter(): Router {
   router.post(
     "/tokens",
     requireAuth,
+    requireBrowserScope,
     validateBody(createScopedTokenSchema),
     (req, res) => {
       const ttlMs = req.body.expiresInDays * 24 * 60 * 60 * 1000;
@@ -137,13 +149,14 @@ export function createAuthRouter(): Router {
     }
   );
 
-  router.get("/vault", requireAuth, (_req, res) => {
+  router.get("/vault", requireAuth, requireBrowserScope, (_req, res) => {
     sendOk(res, { secrets: listVaultSecrets() });
   });
 
   router.put(
     "/vault",
     requireAuth,
+    requireBrowserScope,
     validateBody(upsertSecretSchema),
     (req, res) => {
       const saved = upsertVaultSecret(
@@ -158,6 +171,7 @@ export function createAuthRouter(): Router {
   router.delete(
     "/vault/:keyName",
     requireAuth,
+    requireBrowserScope,
     validateParams(secretKeyParamSchema),
     (req, res) => {
       const keyName = String(req.params.keyName);

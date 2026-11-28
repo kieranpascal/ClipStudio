@@ -7,6 +7,7 @@ import {
   roiComputeRoutePreviewSchema,
   updateRoiComputePolicySchema,
 } from "../../../shared/schemas";
+import { requireBrowserScope } from "../../middleware/auth";
 import { sendError, sendOk, validateBody } from "../../middleware/validate";
 import { getAcademyMoneySimulator } from "./academyMoneyService";
 import { getNetMarginLedger } from "./netMarginLedgerService";
@@ -62,6 +63,7 @@ export function createApexSystemRouter(): Router {
 
   router.post(
     "/remote/pocket-ceo/resolve-token",
+    requireBrowserScope,
     validateBody(resolvePocketCeoTokenSchema),
     async (req, res, next) => {
       try {

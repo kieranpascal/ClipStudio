@@ -26,6 +26,7 @@ import {
 } from "../../db/schema";
 import { jobQueue } from "../../jobs/queue";
 import { jobScheduler } from "../../jobs/scheduler";
+import { requireBrowserScope } from "../../middleware/auth";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { writeAuditLog } from "../auth/audit";
 import { createApexSystemRouter } from "./apexSystemRoutes";
@@ -89,6 +90,7 @@ export function createSystemRouter(): Router {
 
   router.put(
     "/config/:key",
+    requireBrowserScope,
     validateParams(z.object({ key: workspaceConfigKeySchema })),
     validateBody(workspaceConfigPutSchema),
     (req, res) => {
@@ -207,7 +209,7 @@ export function createSystemRouter(): Router {
     }
   );
 
-  router.post("/seed-demo", (req, res) => {
+  router.post("/seed-demo", requireBrowserScope, (req, res) => {
     if (req.auth?.user.role !== "owner") {
       sendError(res, 403, "FORBIDDEN", "Only the workspace owner can load starter demo data");
       return;

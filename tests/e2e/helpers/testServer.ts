@@ -34,7 +34,7 @@ async function findFreePort(): Promise<number> {
 }
 
 async function waitForHealth(baseUrl: string, logsRef: () => string): Promise<void> {
-  const deadline = Date.now() + 25_000;
+  const deadline = Date.now() + 45_000;
   let lastError = "unknown";
   while (Date.now() < deadline) {
     try {

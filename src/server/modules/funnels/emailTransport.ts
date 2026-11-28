@@ -94,7 +94,7 @@ function renderMarkdownParagraphs(markdown: string): string {
     if (!line) continue;
     const escaped = escapeHtml(line)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" style="color:#E1392B;text-decoration:underline;">$1</a>');
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s"<>()]+)\)/g, '<a href="$2" style="color:#E1392B;text-decoration:underline;">$1</a>');
     if (line.startsWith("## ")) {
       blocks.push(`<h2 style="margin:16px 0 8px;font-size:18px;color:#F8FAFC;">${escaped.slice(3)}</h2>`);
     } else if (line.startsWith("# ")) {

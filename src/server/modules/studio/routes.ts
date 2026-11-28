@@ -16,6 +16,7 @@ import {
 } from "../../../shared/schemas";
 import type { StudioCapabilitiesResponse } from "../../../shared/types";
 import { jobQueue } from "../../jobs/queue";
+import { hasTraversalPayload, isPathSegmentSafe } from "../../middleware/pathSafety";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { LOUDNESS_PRESETS, masterVoiceoverWav } from "../../render/audioDsp";
 import { probeFfmpegCapabilities } from "../../render/ffmpegProbe";
@@ -226,6 +227,10 @@ export function createStudioRouter(): Router {
       });
       sendOk(res, result);
     } catch (err) {
+      if (err instanceof Error && err.message === "INVALID_MEDIA_PATH") {
+        sendError(res, 400, "INVALID_MEDIA_PATH", "Media path must stay inside the data directory");
+        return;
+      }
       next(err);
     }
   });
@@ -258,7 +263,12 @@ export function createStudioRouter(): Router {
   });
 
   router.get("/assets/:assetId/file", validateParams(assetIdSchema), (req, res) => {
-    const resolved = resolveSafeAssetFile(String(req.params.assetId));
+    const assetId = String(req.params.assetId);
+    if (hasTraversalPayload(req.originalUrl) || !isPathSegmentSafe(assetId)) {
+      sendError(res, 400, "INVALID_ASSET_ID", "Invalid asset identifier");
+      return;
+    }
+    const resolved = resolveSafeAssetFile(assetId);
     if (!resolved) {
       sendError(res, 404, "NOT_FOUND", "Asset file not found");
       return;

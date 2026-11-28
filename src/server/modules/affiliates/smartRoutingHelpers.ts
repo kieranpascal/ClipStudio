@@ -9,7 +9,6 @@ import {
 import { selectArmForExperiment } from "../experiments/routingService";
 import {
   appendSubIdParams,
-  assertSafeHttpUrl,
   assertStrictPublicDestinationUrl,
   isSafeHttpUrl,
   normalizeSlug,
@@ -214,7 +213,7 @@ export function resolveCloakedRedirect(
     throw new Error("OFFER_NOT_FOUND");
   }
 
-  const safeDestination = assertSafeHttpUrl(rawDestination, "Redirect destination");
+  const safeDestination = assertStrictPublicDestinationUrl(rawDestination, "Redirect destination");
 
   const clipId =
     typeof query.clip_id === "string" && query.clip_id.trim()

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { simulateDmCommentSchema, slugSchema } from "../../../shared/schemas";
 import { publicRedirectRateLimiter, webhookRateLimiter } from "../../middleware/rateLimit";
+import { getCspNonce } from "../../middleware/securityHeaders";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { detectDeviceType, detectGeoCountry } from "../affiliates/smartRoutingHelpers";
 import { findUgcCreativePackByToken } from "../studio/ugcPackService";
@@ -72,7 +73,7 @@ export function createPublicLeadMagnetRouter(): Router {
       res
         .status(200)
         .type("html")
-        .send(renderLeadMagnetHtml(magnet, { ...picked, platform }));
+        .send(renderLeadMagnetHtml(magnet, { ...picked, platform, cspNonce: getCspNonce(res) }));
     }
   );
 
@@ -165,7 +166,7 @@ export function createDmWebhookRouter(): Router {
 
       const authCheck = verifyDmWebhookSignature(rawBody, sigHeader);
       if (!authCheck.ok) {
-        sendError(res, 401, "WEBHOOK_AUTH_FAILED", authCheck.message);
+        sendError(res, authCheck.status, authCheck.code, authCheck.message);
         return;
       }
 

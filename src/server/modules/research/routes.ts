@@ -192,17 +192,29 @@ export function createResearchRouter(): Router {
   });
 
   router.post("/crawlers", validateBody(createCrawlerSchema), (req, res) => {
-    const crawler = createCrawlerFeed(req.body, req.auth?.user.id);
-    sendOk(res, { crawler }, 201);
+    try {
+      const crawler = createCrawlerFeed(req.body, req.auth?.user.id);
+      sendOk(res, { crawler }, 201);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Crawler creation failed";
+      const status = msg.startsWith("SSRF_BLOCKED:") || msg.startsWith("UNSAFE_URL:") ? 400 : 500;
+      sendError(res, status, "SSRF_BLOCKED", msg);
+    }
   });
 
   router.patch("/crawlers/:id", validateBody(patchCrawlerSchema), (req, res) => {
-    const updated = updateCrawlerFeed(req.params.id, req.body, req.auth?.user.id);
-    if (!updated) {
-      sendError(res, 404, "CRAWLER_NOT_FOUND", "Crawler feed not found");
-      return;
+    try {
+      const updated = updateCrawlerFeed(req.params.id, req.body, req.auth?.user.id);
+      if (!updated) {
+        sendError(res, 404, "CRAWLER_NOT_FOUND", "Crawler feed not found");
+        return;
+      }
+      sendOk(res, { crawler: updated });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Crawler update failed";
+      const status = msg.startsWith("SSRF_BLOCKED:") || msg.startsWith("UNSAFE_URL:") ? 400 : 500;
+      sendError(res, status, "SSRF_BLOCKED", msg);
     }
-    sendOk(res, { crawler: updated });
   });
 
   router.delete("/crawlers/:id", (req, res) => {

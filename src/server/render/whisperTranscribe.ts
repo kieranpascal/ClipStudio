@@ -3,8 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import type { CaptionSegment, WhisperTranscribeResponse } from "../../shared/types";
-import { db } from "../db/client";
+import { db, resolveDataDir } from "../db/client";
 import { clips, workspaceConfig } from "../db/schema";
+import { hasTraversalPayload, resolveInsideBoundary } from "../middleware/pathSafety";
 import { probeFfmpegCapabilities, runFfmpegCommand } from "./ffmpegProbe";
 
 function resolveWhisperModelPath(): string | null {
@@ -53,7 +54,17 @@ export async function transcribeWithLocalWhisper(input: {
 
   const probe = await probeFfmpegCapabilities();
   const modelPath = resolveWhisperModelPath();
-  const mediaPath = input.mediaPath && fs.existsSync(input.mediaPath) ? input.mediaPath : null;
+  let mediaPath: string | null = null;
+  if (input.mediaPath && input.mediaPath.trim()) {
+    if (hasTraversalPayload(input.mediaPath)) {
+      throw new Error("INVALID_MEDIA_PATH");
+    }
+    const bounded = resolveInsideBoundary(resolveDataDir(), input.mediaPath.trim());
+    if (!bounded) {
+      throw new Error("INVALID_MEDIA_PATH");
+    }
+    mediaPath = fs.existsSync(bounded) ? bounded : null;
+  }
 
   if (probe.ffmpegAvailable && probe.hasWhisperFilter && modelPath && mediaPath) {
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "clipstudio-whisper-"));

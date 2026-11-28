@@ -10,6 +10,8 @@ import { syncSchedulerWithBrainPolicy } from "./ai/promptCompiler";
 import { jobQueue } from "./jobs/queue";
 import { jobScheduler } from "./jobs/scheduler";
 import { requireApiAuth } from "./middleware/auth";
+import { csrfOriginGuard } from "./middleware/csrfOriginGuard";
+import { securityHeadersMiddleware } from "./middleware/securityHeaders";
 import { sendError, sendOk } from "./middleware/validate";
 import { createAcademyRouter, createPublicPitchRouter } from "./modules/academy/routes";
 import { createAffiliatesRouter } from "./modules/affiliates/routes";
@@ -71,6 +73,8 @@ export function createApp(): express.Express {
   registerOmnibusJobHandlers();
   registerLearningJobHandlers();
   const app = express();
+  app.disable("x-powered-by");
+  app.use(securityHeadersMiddleware);
   app.use(
     express.json({
       limit: "2mb",
@@ -79,14 +83,14 @@ export function createApp(): express.Express {
       },
     })
   );
-  app.use(express.urlencoded({ extended: false }));
+  app.use(express.urlencoded({ extended: false, limit: "2mb" }));
 
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
       version: "2.0.0",
       sqliteWalMode: isWalEnabled(),
-      dbPath,
+      dbPath: path.basename(dbPath),
       timestamp: new Date().toISOString(),
     });
   });
@@ -103,6 +107,7 @@ export function createApp(): express.Express {
   app.use("/api/webhooks/dm-comment", createDmWebhookRouter());
   app.use("/api/webhooks", createWebhooksRouter());
 
+  app.use("/api", csrfOriginGuard);
   app.use("/api", requireApiAuth);
   app.use("/api/auth", createAuthRouter());
   app.use("/api/clips", createClipsRouter());
@@ -138,8 +143,33 @@ export function createApp(): express.Express {
       res: express.Response,
       _next: express.NextFunction
     ) => {
-      const message = err instanceof Error ? err.message : "Internal server error";
-      sendError(res, 500, "INTERNAL_ERROR", message);
+      const httpErr = err as { type?: string; status?: number; statusCode?: number };
+      if (
+        httpErr?.type === "entity.too.large" ||
+        httpErr?.status === 413 ||
+        httpErr?.statusCode === 413
+      ) {
+        sendError(
+          res,
+          413,
+          "PAYLOAD_TOO_LARGE",
+          "Request payload exceeds the maximum allowed size."
+        );
+        return;
+      }
+      if (
+        httpErr?.type === "entity.parse.failed" ||
+        (err instanceof SyntaxError && (httpErr?.status === 400 || httpErr?.statusCode === 400))
+      ) {
+        sendError(res, 400, "INVALID_JSON", "Malformed JSON request body.");
+        return;
+      }
+      sendError(
+        res,
+        500,
+        "INTERNAL_ERROR",
+        "An unexpected internal server error occurred."
+      );
     }
   );
 

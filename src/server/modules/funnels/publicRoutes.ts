@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { publicOptInSchema, slugSchema } from "../../../shared/schemas";
 import { publicOptinRateLimiter, publicRedirectRateLimiter } from "../../middleware/rateLimit";
+import { getCspNonce } from "../../middleware/securityHeaders";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { escapeHtml } from "../affiliates/urlSafety";
 import { detectDeviceType, detectGeoCountry } from "../affiliates/smartRoutingHelpers";
@@ -47,7 +48,7 @@ export function createPublicLandingRouter(): Router {
         ? selectArmForExperiment(page.experimentId, { platform, geoCountry, deviceType })
         : null;
       recordLandingPageView(page, q, picked?.arm ?? null);
-      const html = renderLandingPageHtml(page, q, picked?.arm ?? null);
+      const html = renderLandingPageHtml(page, q, picked?.arm ?? null, getCspNonce(res));
       res.status(200).type("html").send(html);
     }
   );

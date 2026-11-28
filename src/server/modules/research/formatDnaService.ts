@@ -13,6 +13,7 @@ import { generateCopilotCompletion } from "../../ai/router";
 import { addPlaybookRule } from "../../ai/selfMem";
 import { db } from "../../db/client";
 import { researchSignals, trainingFeedback } from "../../db/schema";
+import { isStrictPublicDestinationUrl } from "../affiliates/urlSafety";
 import { writeAuditLog } from "../auth/audit";
 import {
   buildInitialSparkline,
@@ -22,12 +23,15 @@ import {
 } from "./helpers";
 
 async function tryFetchOembedTitle(sourceUrl?: string): Promise<string | null> {
-  if (!sourceUrl || !/^https?:\/\//i.test(sourceUrl)) return null;
+  if (!isStrictPublicDestinationUrl(sourceUrl)) return null;
   try {
-    const encoded = encodeURIComponent(sourceUrl);
-    const endpoint = sourceUrl.includes("tiktok.com")
+    const host = new URL(sourceUrl!).hostname.toLowerCase();
+    const isTiktok = host === "tiktok.com" || host.endsWith(".tiktok.com");
+    const isYoutube = host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be";
+    const encoded = encodeURIComponent(sourceUrl!);
+    const endpoint = isTiktok
       ? `https://www.tiktok.com/oembed?url=${encoded}`
-      : sourceUrl.includes("youtube.com") || sourceUrl.includes("youtu.be")
+      : isYoutube
         ? `https://www.youtube.com/oembed?url=${encoded}&format=json`
         : null;
     if (!endpoint) return null;

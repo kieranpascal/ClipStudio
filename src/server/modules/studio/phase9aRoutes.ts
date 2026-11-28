@@ -5,6 +5,7 @@ import {
   forkClipVariantSchema,
   studioPresetPackImportSchema,
 } from "../../../shared/schemas";
+import { hasTraversalPayload, isPathSegmentSafe } from "../../middleware/pathSafety";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { RENDER_PROFILES } from "../../render/renderProfiles";
 import {
@@ -75,7 +76,12 @@ export function createStudioPhase9aRouter(): Router {
   });
 
   router.get("/media/:assetId/stream", validateParams(assetIdSchema), (req, res) => {
-    streamSafeMediaAsset(String(req.params.assetId), req, res);
+    const assetId = String(req.params.assetId);
+    if (hasTraversalPayload(req.originalUrl) || !isPathSegmentSafe(assetId)) {
+      sendError(res, 400, "INVALID_ASSET_ID", "Invalid media asset identifier");
+      return;
+    }
+    streamSafeMediaAsset(assetId, req, res);
   });
 
   return router;

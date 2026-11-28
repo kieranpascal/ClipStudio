@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type {
   AuditActor,
   BackupManifestRecord,
@@ -12,6 +12,7 @@ import type {
 } from "../../../shared/types";
 import { db, dbPath, sqlite } from "../../db/client";
 import { approvalGates, backupsManifest } from "../../db/schema";
+import { resolveInsideBoundary } from "../../middleware/pathSafety";
 import { writeAuditLog } from "../auth/audit";
 export { exportMarkdownKnowledge } from "./markdownExport";
 
@@ -173,8 +174,8 @@ export async function restoreBackupSnapshot(
   }
 
   const { backupsDir } = resolveStorageDirs();
-  const resolved = path.resolve(row.filePath);
-  if (!resolved.startsWith(path.resolve(backupsDir)) || !fs.existsSync(resolved)) {
+  const resolved = resolveInsideBoundary(backupsDir, row.filePath);
+  if (!resolved || !fs.existsSync(resolved)) {
     throw new Error("Snapshot file is missing or outside the backups directory.");
   }
 
@@ -185,7 +186,13 @@ export async function restoreBackupSnapshot(
           db
             .select()
             .from(approvalGates)
-            .where(eq(approvalGates.id, input.approvedGateId))
+            .where(
+              and(
+                eq(approvalGates.id, input.approvedGateId),
+                eq(approvalGates.toolName, "restore_backup_snapshot"),
+                inArray(approvalGates.status, ["approved", "edited_approved"])
+              )
+            )
             .get()
         )
       : false;
@@ -288,9 +295,9 @@ export function resolveBackupDownloadPath(backupId: string): { filePath: string;
   const row = db.select().from(backupsManifest).where(eq(backupsManifest.id, backupId)).get();
   if (!row) return null;
   const { backupsDir, exportsDir } = resolveStorageDirs();
-  const resolved = path.resolve(row.filePath);
-  const insideBackups = resolved.startsWith(path.resolve(backupsDir));
-  const insideExports = resolved.startsWith(path.resolve(exportsDir));
-  if ((!insideBackups && !insideExports) || !fs.existsSync(resolved)) return null;
+  const resolved =
+    resolveInsideBoundary(backupsDir, row.filePath) ||
+    resolveInsideBoundary(exportsDir, row.filePath);
+  if (!resolved || !fs.existsSync(resolved)) return null;
   return { filePath: resolved, filename: path.basename(resolved) };
 }

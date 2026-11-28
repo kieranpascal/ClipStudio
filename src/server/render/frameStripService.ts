@@ -14,6 +14,7 @@ import type {
 } from "../../shared/types";
 import { db, resolveDataDir } from "../db/client";
 import { clipMediaAssets, clips, studioTelemetryScans } from "../db/schema";
+import { hasTraversalPayload, resolveInsideBoundary } from "../middleware/pathSafety";
 import { writeAuditLog } from "../modules/auth/audit";
 import { mapClipRow } from "../modules/clips/service";
 import { probeFfmpegCapabilities, probeMediaFile, runFfmpegCommand } from "./ffmpegProbe";
@@ -77,22 +78,12 @@ export function resolveSafeFramePath(
   frameName: string,
   rawOriginalUrl = ""
 ): { ok: true; filePath: string } | { ok: false; status: 400 | 404; message: string } {
-  const lowerUrl = rawOriginalUrl.toLowerCase();
-  if (
-    rawOriginalUrl.includes("..") ||
-    lowerUrl.includes("%2e") ||
-    lowerUrl.includes("%2f") ||
-    lowerUrl.includes("%5c") ||
-    rawOriginalUrl.includes("\0") ||
-    !SAFE_CLIP_ID_RE.test(clipId) ||
-    !SAFE_FRAME_RE.test(frameName)
-  ) {
+  if (hasTraversalPayload(rawOriginalUrl) || !SAFE_CLIP_ID_RE.test(clipId) || !SAFE_FRAME_RE.test(frameName)) {
     return { ok: false, status: 400, message: "Invalid filmstrip frame path" };
   }
-
   const baseDir = path.resolve(resolveDataDir(), "media", "frames");
-  const targetPath = path.resolve(baseDir, clipId, frameName);
-  if (!targetPath.startsWith(baseDir + path.sep)) {
+  const targetPath = resolveInsideBoundary(baseDir, path.join(baseDir, clipId, frameName));
+  if (!targetPath) {
     return { ok: false, status: 400, message: "Path boundary violation" };
   }
   if (!fs.existsSync(targetPath)) {

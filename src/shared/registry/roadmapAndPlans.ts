@@ -5,22 +5,7 @@ import {
   hydrateFeature,
 } from "./types";
 
-const PLANNED_SEEDS: FeatureSeed[] = [
-  {
-    id: "plan-9c-01",
-    title: "Planned · Security Hardening, RBAC Audit & Penetration Suite",
-    workspace: "system",
-    workspaceLabel: "09 · System & Academy",
-    subView: "Security & API Vault",
-    category: "Phase 9C Planned",
-    engine: "Planned Phase 9C",
-    phaseAdded: "Phase-9C",
-    status: "planned",
-    visualDiagramKey: "system_security",
-    summary: "Planned Phase 9C multi-seat RBAC scopes, CSP/HSTS headers, key rotation workflows, and automated E2E security suite.",
-    monetizationAngle: "Enables safe agency/team delegation without exposing owner payout keys or vault secrets.",
-  },
-];
+const PLANNED_SEEDS: FeatureSeed[] = [];
 
 export const PLANNED_ROADMAP_FEATURES: FeatureRegistryEntry[] = PLANNED_SEEDS.map(hydrateFeature);
 
@@ -90,9 +75,9 @@ export const ROADMAP_PHASES: RoadmapPhaseEntry[] = [
   },
   {
     phase: "Phase-9C",
-    title: "Phase 9C · Multi-Seat RBAC, Key Rotation & Security Hardening",
-    status: "planned",
-    focus: "Editor/client scoped roles, CSP/HSTS tightening, automated secret rotation, and security audit tests.",
-    keyDeliverables: ["Scoped multi-seat RBAC", "Security hardening & audit suite"],
+    title: "Phase 9C · Deep Security Hardening & 10-Vector Penetration Verification",
+    status: "completed",
+    focus: "Nonced CSP & HTTP security headers, CSRF Origin guard, session rotation, MCP scope isolation, canonical traversal jails, SSRF/redirect/HMAC hardening & 10-vector penetration suite.",
+    keyDeliverables: ["securityHeaders + csrfOriginGuard + pathSafety", "MCP scope isolation & ASK-gate enforcement", "10-vector npm run test:security + V2_FINAL_AUDIT_REPORT.md"],
   },
 ];

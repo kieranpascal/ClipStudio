@@ -2,7 +2,8 @@ import { type VisualDiagramKey, renderVisualDiagramSvg } from "../../../shared/r
 import type { LivingPitchDeckResponse } from "../../../shared/types";
 import { escapeHtml } from "../affiliates/urlSafety";
 
-export function renderPublicPitchDeckHtml(deck: LivingPitchDeckResponse): string {
+export function renderPublicPitchDeckHtml(deck: LivingPitchDeckResponse, cspNonce?: string): string {
+  const nonceAttr = cspNonce ? ` nonce="${escapeHtml(cspNonce)}"` : "";
   const slidesHtml = deck.slides
     .map((slide, idx) => {
       const svgMarkup = renderVisualDiagramSvg(
@@ -95,7 +96,7 @@ export function renderPublicPitchDeckHtml(deck: LivingPitchDeckResponse): string
     </div>
   </header>
   <main class="deck" id="deck">${slidesHtml}</main>
-  <script>
+  <script${nonceAttr}>
     (function(){
       var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
       var idx = 0;

@@ -3,11 +3,23 @@ import { db } from "../../db/client";
 import { affiliateOffers, experimentArms, landingPages } from "../../db/schema";
 import { escapeHtml, normalizeSlug } from "../affiliates/urlSafety";
 
+function safeJsonForScript(val: unknown): string {
+  if (val === undefined) return "undefined";
+  return JSON.stringify(val)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function renderLandingPageHtml(
   page: typeof landingPages.$inferSelect,
   query: Record<string, unknown>,
-  selectedArm?: typeof experimentArms.$inferSelect | null
+  selectedArm?: typeof experimentArms.$inferSelect | null,
+  cspNonce?: string
 ): string {
+  const nonceAttr = cspNonce ? ` nonce="${escapeHtml(cspNonce)}"` : "";
   const cleanSlug = normalizeSlug(page.slug);
   const linkedOffer = page.linkedOfferId
     ? db.select().from(affiliateOffers).where(eq(affiliateOffers.id, page.linkedOfferId)).get()
@@ -96,7 +108,10 @@ export function renderLandingPageHtml(
     </div>
   </main>
 
-  <script>
+  <script${nonceAttr}>
+    function isSafeClientHref(u) {
+      return typeof u === 'string' && (u.indexOf('https://') === 0 || u.indexOf('http://') === 0 || u.indexOf('/') === 0);
+    }
     const form = document.getElementById('optin-form');
     const errEl = document.getElementById('form-err');
     const postEl = document.getElementById('post-optin');
@@ -109,13 +124,13 @@ export function renderLandingPageHtml(
       errEl.classList.add('hidden');
       const fd = new FormData(form);
       const payload = {
-        slug: ${JSON.stringify(cleanSlug)},
+        slug: ${safeJsonForScript(cleanSlug)},
         email: String(fd.get('email') || '').trim(),
         firstName: String(fd.get('firstName') || '').trim() || undefined,
-        sourceClipId: ${JSON.stringify(clipId || undefined)},
-        sourceLinkId: ${JSON.stringify(linkId || undefined)},
-        experimentId: ${JSON.stringify(page.experimentId || undefined)},
-        armId: ${JSON.stringify(selectedArm?.id || undefined)},
+        sourceClipId: ${safeJsonForScript(clipId || undefined)},
+        sourceLinkId: ${safeJsonForScript(linkId || undefined)},
+        experimentId: ${safeJsonForScript(page.experimentId || undefined)},
+        armId: ${safeJsonForScript(selectedArm?.id || undefined)},
       };
       try {
         const res = await fetch('/api/public/optin', {
@@ -130,7 +145,7 @@ export function renderLandingPageHtml(
         const d = json.data;
         form.classList.add('hidden');
         postEl.classList.remove('hidden');
-        if (d.leadMagnetUrl) {
+        if (d.leadMagnetUrl && isSafeClientHref(d.leadMagnetUrl)) {
           const a = document.createElement('a');
           a.href = d.leadMagnetUrl;
           a.target = '_blank';
@@ -149,16 +164,18 @@ export function renderLandingPageHtml(
           p.style.color = '#CBD5E1';
           p.style.marginTop = '4px';
           p.textContent = d.postOptInMonetization.description || '';
-          const link = document.createElement('a');
-          link.href = d.postOptInMonetization.targetUrl;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = d.postOptInMonetization.ctaLabel || 'Continue';
           slotEl.appendChild(h);
           slotEl.appendChild(p);
-          slotEl.appendChild(link);
+          if (isSafeClientHref(d.postOptInMonetization.targetUrl)) {
+            const link = document.createElement('a');
+            link.href = d.postOptInMonetization.targetUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = d.postOptInMonetization.ctaLabel || 'Continue';
+            slotEl.appendChild(link);
+          }
         }
-        if (d.redirectUrl) {
+        if (d.redirectUrl && isSafeClientHref(d.redirectUrl)) {
           const rLink = document.createElement('a');
           rLink.href = d.redirectUrl;
           rLink.target = '_blank';

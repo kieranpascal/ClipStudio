@@ -11,7 +11,6 @@ import {
   type RedirectRequestMeta,
 } from "./smartRoutingHelpers";
 import {
-  assertSafeHttpUrl,
   assertStrictPublicDestinationUrl,
   normalizeSlug,
 } from "./urlSafety";
@@ -74,7 +73,7 @@ export function createCloakedLink(
     .where(eq(affiliateOffers.id, input.defaultOfferId))
     .get();
   if (!offer) throw new Error("OFFER_NOT_FOUND");
-  assertSafeHttpUrl(offer.destinationUrl, "Offer destination URL");
+  assertStrictPublicDestinationUrl(offer.destinationUrl, "Offer destination URL");
 
   if (input.fallbackOfferId) {
     const fbOffer = db
@@ -83,7 +82,7 @@ export function createCloakedLink(
       .where(eq(affiliateOffers.id, input.fallbackOfferId))
       .get();
     if (!fbOffer) throw new Error("FALLBACK_OFFER_NOT_FOUND");
-    assertSafeHttpUrl(fbOffer.destinationUrl, "Fallback offer destination URL");
+    assertStrictPublicDestinationUrl(fbOffer.destinationUrl, "Fallback offer destination URL");
   }
 
   const safeFallbackUrl = input.fallbackUrl
@@ -164,7 +163,7 @@ export function updateCloakedLink(
       .where(eq(affiliateOffers.id, patch.defaultOfferId))
       .get();
     if (!offer) throw new Error("OFFER_NOT_FOUND");
-    assertSafeHttpUrl(offer.destinationUrl, "Offer destination URL");
+    assertStrictPublicDestinationUrl(offer.destinationUrl, "Offer destination URL");
   }
   if (patch.fallbackOfferId) {
     const fbOffer = db
@@ -173,7 +172,7 @@ export function updateCloakedLink(
       .where(eq(affiliateOffers.id, patch.fallbackOfferId))
       .get();
     if (!fbOffer) throw new Error("FALLBACK_OFFER_NOT_FOUND");
-    assertSafeHttpUrl(fbOffer.destinationUrl, "Fallback offer destination URL");
+    assertStrictPublicDestinationUrl(fbOffer.destinationUrl, "Fallback offer destination URL");
   }
 
   const nextFallbackUrl =

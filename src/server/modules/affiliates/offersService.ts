@@ -10,7 +10,7 @@ import type {
 import { db } from "../../db/client";
 import { affiliateOffers, attributionEvents } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
-import { assertSafeHttpUrl } from "./urlSafety";
+import { assertStrictPublicDestinationUrl } from "./urlSafety";
 
 function mapOfferRow(
   row: typeof affiliateOffers.$inferSelect,
@@ -138,7 +138,7 @@ export function createOffer(
   },
   actorUserId?: string
 ): AffiliateOfferRecord {
-  const safeUrl = assertSafeHttpUrl(input.destinationUrl, "Destination URL");
+  const safeUrl = assertStrictPublicDestinationUrl(input.destinationUrl, "Destination URL");
   const now = new Date().toISOString();
   const id = `off_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
 
@@ -228,7 +228,7 @@ export function updateOffer(
   if (!existing) return null;
 
   const destinationUrl = patch.destinationUrl
-    ? assertSafeHttpUrl(patch.destinationUrl, "Destination URL")
+    ? assertStrictPublicDestinationUrl(patch.destinationUrl, "Destination URL")
     : existing.destinationUrl;
 
   db.update(affiliateOffers)

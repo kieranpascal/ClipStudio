@@ -37,7 +37,8 @@ export function isPrivateOrReservedIp(rawIp: string): boolean {
 export function isStrictPublicDestinationUrl(raw: string | null | undefined): boolean {
   if (!raw || typeof raw !== "string") return false;
   const trimmed = raw.trim();
-  if (!trimmed || /[\s\r\n\0]/.test(trimmed)) return false;
+  if (!trimmed || /[\s\r\n\0]|%0[da]|%00/i.test(trimmed)) return false;
+  if (!/^https?:\/\//i.test(trimmed)) return false;
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
@@ -81,9 +82,11 @@ export function assertStrictPublicDestinationUrl(
 export function isSafeHttpUrl(raw: string | null | undefined): boolean {
   if (!raw || typeof raw !== "string") return false;
   const trimmed = raw.trim();
-  if (!trimmed || /[\r\n\0]/.test(trimmed)) return false;
+  if (!trimmed || /[\s\r\n\0]|%0[da]|%00/i.test(trimmed)) return false;
+  if (!/^https?:\/\//i.test(trimmed)) return false;
   try {
     const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) return false;
     return parsed.protocol === "http:" || parsed.protocol === "https:";
   } catch {
     return false;

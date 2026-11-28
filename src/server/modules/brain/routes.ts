@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { copilotChatSchema, resolveApprovalSchema } from "../../../shared/schemas";
 import { invokeTool, listMcpToolSchemas } from "../../ai/toolRegistry";
+import { requireBrowserScope } from "../../middleware/auth";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { createBrainApexRouter } from "./apexBrainRoutes";
 import { createMissionsRouter } from "./missionRoutes";
@@ -71,6 +72,7 @@ export function createBrainRouter(): Router {
 
   router.post(
     "/approvals/:id/resolve",
+    requireBrowserScope,
     validateParams(gateIdParamSchema),
     validateBody(resolveApprovalSchema),
     async (req, res, next) => {

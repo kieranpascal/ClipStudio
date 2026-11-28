@@ -10,6 +10,7 @@ import {
   aiLabVoiceProducerSchema,
   generateMotionCardSchema,
 } from "../../../shared/schemas";
+import { hasTraversalPayload, resolveInsideBoundary } from "../../middleware/pathSafety";
 import { sendError, sendOk, validateBody } from "../../middleware/validate";
 import { resolveDataDir } from "../../db/client";
 import { listProceduralMotionCards, synthesizeMotionCard } from "../../render/motionCardSynth";
@@ -111,8 +112,7 @@ export function createAiLabRouter(): Router {
   router.get("/motion-cards/thumbs/:filename", (req, res) => {
     const filename = String(req.params.filename);
     if (
-      req.originalUrl.includes("..") ||
-      req.originalUrl.toLowerCase().includes("%2e") ||
+      hasTraversalPayload(req.originalUrl) ||
       !SAFE_FILENAME_RE.test(filename) ||
       !filename.toLowerCase().endsWith(".png")
     ) {
@@ -120,8 +120,8 @@ export function createAiLabRouter(): Router {
       return;
     }
     const baseDir = path.resolve(resolveDataDir(), "motion-cards", "thumbs");
-    const targetPath = path.resolve(baseDir, filename);
-    if (!targetPath.startsWith(baseDir + path.sep) || !fs.existsSync(targetPath)) {
+    const targetPath = resolveInsideBoundary(baseDir, path.join(baseDir, filename));
+    if (!targetPath || !fs.existsSync(targetPath)) {
       sendError(res, 404, "THUMB_NOT_FOUND", "Motion-card thumbnail not found");
       return;
     }
@@ -147,6 +147,7 @@ export function createAiLabRouter(): Router {
     const folder = String(req.params.folder);
     const filename = String(req.params.filename);
     if (
+      hasTraversalPayload(req.originalUrl) ||
       (folder !== "images" && folder !== "videos" && folder !== "audio") ||
       !SAFE_FILENAME_RE.test(filename)
     ) {
@@ -155,8 +156,8 @@ export function createAiLabRouter(): Router {
     }
 
     const baseDir = resolveAiLabDir(folder);
-    const targetPath = path.resolve(baseDir, filename);
-    if (!targetPath.startsWith(path.resolve(baseDir)) || !fs.existsSync(targetPath)) {
+    const targetPath = resolveInsideBoundary(baseDir, path.join(baseDir, filename));
+    if (!targetPath || !fs.existsSync(targetPath)) {
       sendError(res, 404, "FILE_NOT_FOUND", "Generated media file not found");
       return;
     }

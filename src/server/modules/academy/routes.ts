@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { toggleAcademyStepSchema, updatePitchSlideSchema } from "../../../shared/schemas";
 import { publicRedirectRateLimiter } from "../../middleware/rateLimit";
+import { getCspNonce } from "../../middleware/securityHeaders";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import {
   getAcademyCatalog,
@@ -82,7 +83,7 @@ export function createPublicPitchRouter(): Router {
   const router = Router();
 
   router.get("/", publicRedirectRateLimiter, (_req, res) => {
-    const html = renderPublicPitchDeckHtml(assembleLivingPitchDeck());
+    const html = renderPublicPitchDeckHtml(assembleLivingPitchDeck(), getCspNonce(res));
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.status(200).type("html").send(html);
   });

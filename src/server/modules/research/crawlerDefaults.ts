@@ -1,4 +1,5 @@
 import type { CrawlerFeedRecord } from "../../../shared/types";
+import { assertResolvedPublicHttpsUrl } from "../omnibus/ssrfGuard";
 
 export function buildDefaultCrawlers(now: string): CrawlerFeedRecord[] {
   return [
@@ -56,9 +57,9 @@ export function buildDefaultCrawlers(now: string): CrawlerFeedRecord[] {
 export async function fetchRssEntries(
   url: string
 ): Promise<Array<{ title: string; link: string | null }>> {
-  if (!/^https?:\/\//i.test(url)) return [];
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(2200) });
+    const safeUrl = await assertResolvedPublicHttpsUrl(url, { label: "Crawler RSS URL" });
+    const res = await fetch(safeUrl, { signal: AbortSignal.timeout(2200) });
     if (!res.ok) return [];
     const xml = await res.text();
     const items: Array<{ title: string; link: string | null }> = [];

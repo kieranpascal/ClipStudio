@@ -11,6 +11,7 @@ import { jobs, researchSignals, workspaceConfig } from "../../db/schema";
 import { jobQueue } from "../../jobs/queue";
 import { jobScheduler } from "../../jobs/scheduler";
 import { writeAuditLog } from "../auth/audit";
+import { assertPublicHttpsUrl } from "../omnibus/ssrfGuard";
 import { buildDefaultCrawlers, fetchRssEntries } from "./crawlerDefaults";
 import { buildInitialSparkline, extractLooseJson } from "./helpers";
 
@@ -107,12 +108,16 @@ export function createCrawlerFeed(
   },
   userId?: string
 ): CrawlerFeedRecord {
+  const targetUrlOrQuery =
+    input.feedType === "rss"
+      ? assertPublicHttpsUrl(input.targetUrlOrQuery, { label: "Crawler RSS URL" })
+      : input.targetUrlOrQuery;
   const now = new Date().toISOString();
   const feed: CrawlerFeedRecord = {
     id: `crawl_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`,
     name: input.name,
     feedType: input.feedType,
-    targetUrlOrQuery: input.targetUrlOrQuery,
+    targetUrlOrQuery,
     niche: input.niche || "tech-ai",
     platform: input.platform || "YouTube Shorts",
     cadenceHours: input.cadenceHours ?? 6,
@@ -148,9 +153,15 @@ export function updateCrawlerFeed(
   const idx = feeds.findIndex((f) => f.id === id);
   if (idx < 0) return null;
 
+  const safeTarget =
+    patch.targetUrlOrQuery !== undefined && feeds[idx].feedType === "rss"
+      ? assertPublicHttpsUrl(patch.targetUrlOrQuery, { label: "Crawler RSS URL" })
+      : patch.targetUrlOrQuery;
+
   const updated: CrawlerFeedRecord = {
     ...feeds[idx],
     ...patch,
+    ...(safeTarget !== undefined ? { targetUrlOrQuery: safeTarget } : {}),
     updatedAt: new Date().toISOString(),
   };
   feeds[idx] = updated;

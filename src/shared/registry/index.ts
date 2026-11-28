@@ -5,6 +5,7 @@ import { OMNIBUS_LEARNING_FEATURES } from "./omnibusLearningFeatures";
 import { QUANT_FLEET_FEATURES } from "./quantFleetFeatures";
 import { REVENUE_APEX_FEATURES } from "./revenueApexFeatures";
 import { PLANNED_ROADMAP_FEATURES, ROADMAP_PHASES } from "./roadmapAndPlans";
+import { SECURITY_HARDENING_FEATURES } from "./securityHardeningFeatures";
 import type { FeatureRegistryEntry } from "./types";
 
 export * from "./types";
@@ -18,6 +19,7 @@ export const UNIFIED_FEATURE_REGISTRY: FeatureRegistryEntry[] = [
   ...CONVERSION_APEX_FEATURES,
   ...FLEET_MARGIN_OPS_FEATURES,
   ...OMNIBUS_LEARNING_FEATURES,
+  ...SECURITY_HARDENING_FEATURES,
   ...PLANNED_ROADMAP_FEATURES,
 ];
 

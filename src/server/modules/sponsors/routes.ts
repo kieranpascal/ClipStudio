@@ -7,6 +7,7 @@ import {
   updateSponsorDealSchema,
 } from "../../../shared/schemas";
 import { publicRedirectRateLimiter } from "../../middleware/rateLimit";
+import { getCspNonce } from "../../middleware/securityHeaders";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { calculateSponsorBuyout } from "./buyoutCalcService";
 import { renderMediaKitHtml } from "./mediakitHtml";
@@ -78,7 +79,7 @@ export function createPublicMediaKitRouter(): Router {
 
   router.get("/", publicRedirectRateLimiter, (_req, res) => {
     const payload = computeLiveMediaKitPayload();
-    res.status(200).type("html").send(renderMediaKitHtml(payload));
+    res.status(200).type("html").send(renderMediaKitHtml(payload, getCspNonce(res)));
   });
 
   return router;

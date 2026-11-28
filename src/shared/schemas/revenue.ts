@@ -15,7 +15,8 @@ const revenueSlugSchema = z
   .refine((v) => v.length >= 1, { message: "Slug must contain alphanumeric characters" });
 
 function isStrictPublicUrlClient(val: string): boolean {
-  if (/[\s\r\n\0]/.test(val)) return false;
+  if (/[\s\r\n\0]|%0[da]|%00/i.test(val)) return false;
+  if (!/^https?:\/\//i.test(val)) return false;
   let parsed: URL;
   try {
     parsed = new URL(val);
