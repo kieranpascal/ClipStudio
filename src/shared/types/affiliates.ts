@@ -79,6 +79,12 @@ export interface CloakedLinkRecord {
   defaultLpId: string | null;
   experimentId: string | null;
   subIdTemplate: string | null;
+  fallbackOfferId?: string | null;
+  fallbackUrl?: string | null;
+  geoRouting?: Record<string, string> | null;
+  deviceRouting?: { mobile?: string; desktop?: string } | null;
+  failoverActive?: boolean;
+  failoverReason?: string | null;
   clickCount: number;
   active: boolean;
   createdAt: string;

@@ -1,15 +1,22 @@
 import crypto from "node:crypto";
-import { desc, eq, or, sql } from "drizzle-orm";
+import { desc, eq, or } from "drizzle-orm";
 import type { CloakedLinkRecord } from "../../../shared/types";
 import { db } from "../../db/client";
-import {
-  affiliateOffers,
-  attributionEvents,
-  cloakedLinks,
-} from "../../db/schema";
+import { affiliateOffers, cloakedLinks } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
-import { selectArmForExperiment } from "../experiments/routingService";
-import { appendSubIdParams, assertSafeHttpUrl, normalizeSlug } from "./urlSafety";
+import {
+  resolveCloakedRedirect,
+  sanitizeDeviceRouting,
+  sanitizeGeoRouting,
+  type RedirectRequestMeta,
+} from "./smartRoutingHelpers";
+import {
+  assertSafeHttpUrl,
+  assertStrictPublicDestinationUrl,
+  normalizeSlug,
+} from "./urlSafety";
+
+export { resolveCloakedRedirect, type RedirectRequestMeta };
 
 function mapLinkRow(row: typeof cloakedLinks.$inferSelect): CloakedLinkRecord {
   return {
@@ -20,6 +27,12 @@ function mapLinkRow(row: typeof cloakedLinks.$inferSelect): CloakedLinkRecord {
     defaultLpId: row.defaultLpId,
     experimentId: row.experimentId,
     subIdTemplate: row.subIdTemplate,
+    fallbackOfferId: row.fallbackOfferId ?? null,
+    fallbackUrl: row.fallbackUrl ?? null,
+    geoRouting: row.geoRoutingJson ?? null,
+    deviceRouting: row.deviceRoutingJson ?? null,
+    failoverActive: Boolean(row.failoverActive),
+    failoverReason: row.failoverReason ?? null,
     clickCount: row.clickCount,
     active: row.active,
     createdAt: row.createdAt,
@@ -43,6 +56,11 @@ export function createCloakedLink(
     defaultLpId?: string | null;
     experimentId?: string | null;
     subIdTemplate?: string | null;
+    fallbackOfferId?: string | null;
+    fallbackUrl?: string | null;
+    geoRouting?: Record<string, string> | null;
+    deviceRouting?: { mobile?: string; desktop?: string } | null;
+    failoverActive?: boolean;
     active?: boolean;
   },
   actorUserId?: string
@@ -57,6 +75,22 @@ export function createCloakedLink(
     .get();
   if (!offer) throw new Error("OFFER_NOT_FOUND");
   assertSafeHttpUrl(offer.destinationUrl, "Offer destination URL");
+
+  if (input.fallbackOfferId) {
+    const fbOffer = db
+      .select()
+      .from(affiliateOffers)
+      .where(eq(affiliateOffers.id, input.fallbackOfferId))
+      .get();
+    if (!fbOffer) throw new Error("FALLBACK_OFFER_NOT_FOUND");
+    assertSafeHttpUrl(fbOffer.destinationUrl, "Fallback offer destination URL");
+  }
+
+  const safeFallbackUrl = input.fallbackUrl
+    ? assertStrictPublicDestinationUrl(input.fallbackUrl, "Fallback URL")
+    : null;
+  const safeGeo = sanitizeGeoRouting(input.geoRouting);
+  const safeDevice = sanitizeDeviceRouting(input.deviceRouting);
 
   const dup = db
     .select()
@@ -77,6 +111,12 @@ export function createCloakedLink(
       defaultLpId: input.defaultLpId ?? null,
       experimentId: input.experimentId ?? null,
       subIdTemplate: input.subIdTemplate ?? "{clipId}_{platform}_{variant}",
+      fallbackOfferId: input.fallbackOfferId ?? null,
+      fallbackUrl: safeFallbackUrl,
+      geoRoutingJson: safeGeo,
+      deviceRoutingJson: safeDevice,
+      failoverActive: input.failoverActive ?? false,
+      failoverReason: null,
       clickCount: 0,
       active: input.active ?? true,
       createdAt: now,
@@ -104,6 +144,11 @@ export function updateCloakedLink(
     defaultLpId: string | null;
     experimentId: string | null;
     subIdTemplate: string | null;
+    fallbackOfferId: string | null;
+    fallbackUrl: string | null;
+    geoRouting: Record<string, string> | null;
+    deviceRouting: { mobile?: string; desktop?: string } | null;
+    failoverActive: boolean;
     active: boolean;
   }>,
   actorUserId?: string
@@ -121,6 +166,29 @@ export function updateCloakedLink(
     if (!offer) throw new Error("OFFER_NOT_FOUND");
     assertSafeHttpUrl(offer.destinationUrl, "Offer destination URL");
   }
+  if (patch.fallbackOfferId) {
+    const fbOffer = db
+      .select()
+      .from(affiliateOffers)
+      .where(eq(affiliateOffers.id, patch.fallbackOfferId))
+      .get();
+    if (!fbOffer) throw new Error("FALLBACK_OFFER_NOT_FOUND");
+    assertSafeHttpUrl(fbOffer.destinationUrl, "Fallback offer destination URL");
+  }
+
+  const nextFallbackUrl =
+    patch.fallbackUrl !== undefined
+      ? patch.fallbackUrl
+        ? assertStrictPublicDestinationUrl(patch.fallbackUrl, "Fallback URL")
+        : null
+      : existing.fallbackUrl;
+
+  const nextGeo =
+    patch.geoRouting !== undefined ? sanitizeGeoRouting(patch.geoRouting) : existing.geoRoutingJson;
+  const nextDevice =
+    patch.deviceRouting !== undefined
+      ? sanitizeDeviceRouting(patch.deviceRouting)
+      : existing.deviceRoutingJson;
 
   db.update(cloakedLinks)
     .set({
@@ -131,6 +199,14 @@ export function updateCloakedLink(
       experimentId: patch.experimentId !== undefined ? patch.experimentId : existing.experimentId,
       subIdTemplate:
         patch.subIdTemplate !== undefined ? patch.subIdTemplate : existing.subIdTemplate,
+      fallbackOfferId:
+        patch.fallbackOfferId !== undefined ? patch.fallbackOfferId : existing.fallbackOfferId,
+      fallbackUrl: nextFallbackUrl,
+      geoRoutingJson: nextGeo,
+      deviceRoutingJson: nextDevice,
+      failoverActive:
+        patch.failoverActive !== undefined ? patch.failoverActive : existing.failoverActive,
+      ...(patch.failoverActive === false ? { failoverReason: null } : {}),
       active: patch.active ?? existing.active,
     })
     .where(eq(cloakedLinks.id, id))
@@ -162,141 +238,4 @@ export function deleteCloakedLink(id: string, actorUserId?: string): boolean {
     return true;
   }
   return false;
-}
-
-function buildSubId(
-  template: string | null,
-  clipId: string | null,
-  platform: string,
-  variant: string
-): string {
-  const c = clipId || "direct";
-  const p = platform.replace(/[^a-zA-Z0-9_-]+/g, "").toLowerCase() || "web";
-  const v = variant.replace(/[^a-zA-Z0-9_-]+/g, "") || "default";
-  if (template && template.includes("{")) {
-    return template
-      .replace(/\{clipId\}/gi, c)
-      .replace(/\{platform\}/gi, p)
-      .replace(/\{variant\}/gi, v);
-  }
-  return `${c}_${p}_${v}`;
-}
-
-export function resolveCloakedRedirect(
-  rawSlug: string,
-  query: Record<string, unknown>
-): {
-  redirectUrl: string;
-  clickId: string;
-  linkId: string;
-  offerId: string;
-  armId: string | null;
-} {
-  const cleanSlug = normalizeSlug(rawSlug);
-  const link = db
-    .select()
-    .from(cloakedLinks)
-    .where(or(eq(cloakedLinks.slug, cleanSlug), eq(cloakedLinks.slug, `/${cleanSlug}`)))
-    .get();
-
-  if (!link || !link.active) {
-    throw new Error("LINK_NOT_FOUND");
-  }
-
-  let selectedArmId: string | null = null;
-  let targetOfferId = link.defaultOfferId;
-  let targetUrlOverride: string | null = null;
-  let armVariantLabel: string | null = null;
-
-  if (link.experimentId) {
-    const picked = selectArmForExperiment(link.experimentId);
-    if (picked) {
-      const chosen = picked.arm;
-      selectedArmId = chosen.id;
-      armVariantLabel = chosen.label;
-      const payload = (chosen.payloadJson || {}) as Record<string, unknown>;
-      if (typeof payload.offerId === "string" && payload.offerId.trim()) {
-        targetOfferId = payload.offerId.trim();
-      }
-      if (typeof payload.destinationUrl === "string" && payload.destinationUrl.trim()) {
-        targetUrlOverride = payload.destinationUrl.trim();
-      }
-    }
-  }
-
-  const offer = db
-    .select()
-    .from(affiliateOffers)
-    .where(eq(affiliateOffers.id, targetOfferId))
-    .get();
-  if (!offer && !targetUrlOverride) {
-    throw new Error("OFFER_NOT_FOUND");
-  }
-
-  const rawDestination = targetUrlOverride || offer!.destinationUrl;
-  const safeDestination = assertSafeHttpUrl(rawDestination, "Redirect destination");
-
-  const clipId =
-    typeof query.clip_id === "string" && query.clip_id.trim()
-      ? query.clip_id.trim().slice(0, 80)
-      : typeof query.clipId === "string" && query.clipId.trim()
-        ? query.clipId.trim().slice(0, 80)
-        : null;
-  const platform =
-    typeof query.platform === "string" && query.platform.trim()
-      ? query.platform.trim().slice(0, 40)
-      : "web";
-  const variant =
-    typeof query.variant === "string" && query.variant.trim()
-      ? query.variant.trim().slice(0, 40)
-      : armVariantLabel || "default";
-
-  const clickId = crypto.randomUUID();
-  const subid = buildSubId(link.subIdTemplate, clipId, platform, variant);
-  const redirectUrl = appendSubIdParams(safeDestination, {
-    subid,
-    clickId,
-  });
-
-  const now = new Date().toISOString();
-  const eventId = `evt_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
-
-  db.insert(attributionEvents)
-    .values({
-      id: eventId,
-      eventType: "link_click",
-      clipId,
-      offerId: offer?.id || targetOfferId,
-      linkId: link.id,
-      lpId: link.defaultLpId,
-      experimentId: link.experimentId,
-      armId: selectedArmId,
-      subscriberId: null,
-      platform,
-      subIdRaw: subid,
-      amountUsd: 0,
-      isRecurring: false,
-      isSimulated: false,
-      metadataJson: {
-        clickId,
-        slug: cleanSlug,
-        variant,
-        destinationHost: new URL(safeDestination).hostname,
-      },
-      occurredAt: now,
-    })
-    .run();
-
-  db.update(cloakedLinks)
-    .set({ clickCount: sql`${cloakedLinks.clickCount} + 1` })
-    .where(eq(cloakedLinks.id, link.id))
-    .run();
-
-  return {
-    redirectUrl,
-    clickId,
-    linkId: link.id,
-    offerId: offer?.id || targetOfferId,
-    armId: selectedArmId,
-  };
 }

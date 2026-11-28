@@ -47,6 +47,15 @@ import { createAtomicSnapshot, exportMarkdownKnowledge } from "./modules/system/
 import { createSystemRouter } from "./modules/system/routes";
 import { createVodRouter } from "./modules/vod/routes";
 import { registerRenderJobHandlers } from "./render/ffmpegRenderer";
+import { registerRevenueJobHandlers, syncRevenueSchedules } from "./modules/revenue/daemonService";
+import { createDaemonRouter } from "./modules/revenue/daemonRoutes";
+import {
+  createDmWebhookRouter,
+  createPublicLeadMagnetRouter,
+  createPublicUgcRouter,
+} from "./modules/revenue/publicRoutes";
+import { createRevenueRouter } from "./modules/revenue/routes";
+import { createWizardsRouter } from "./modules/revenue/wizardsRoutes";
 
 export function createApp(): express.Express {
   registerEmailJobHandlers();
@@ -74,8 +83,11 @@ export function createApp(): express.Express {
   // Public funnel routes (rate-limited, strict validation/HMAC guards)
   app.use("/go", createPublicRedirectRouter());
   app.use("/lp", createPublicLandingRouter());
+  app.use("/lm", createPublicLeadMagnetRouter());
+  app.use("/ugc", createPublicUgcRouter());
   app.use("/mediakit", createPublicMediaKitRouter());
   app.use("/api/public", createPublicFunnelsApiRouter());
+  app.use("/api/webhooks/dm-comment", createDmWebhookRouter());
   app.use("/api/webhooks", createWebhooksRouter());
 
   app.use("/api", requireApiAuth);
@@ -94,6 +106,9 @@ export function createApp(): express.Express {
   app.use("/api/funnels", createFunnelsRouter());
   app.use("/api/sponsors", createSponsorsRouter());
   app.use("/api/experiments", createExperimentsRouter());
+  app.use("/api/revenue", createRevenueRouter());
+  app.use("/api/wizards", createWizardsRouter());
+  app.use("/api/daemon", createDaemonRouter());
   app.use("/api/system", createSystemRouter());
 
   app.use("/api/{*splat}", (_req, res) => {
@@ -147,8 +162,10 @@ export async function startServer(): Promise<void> {
   registerResearchJobHandlers();
   registerRenderJobHandlers();
   registerEmailJobHandlers();
+  registerRevenueJobHandlers();
   syncCrawlerSchedule();
   syncSchedulerWithBrainPolicy();
+  syncRevenueSchedules();
 
   jobQueue.start();
   jobScheduler.start();

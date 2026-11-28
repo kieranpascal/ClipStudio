@@ -239,6 +239,24 @@ export function useCreateCloakedLinkMutation() {
   });
 }
 
+export function useUpdateCloakedLinkMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Record<string, unknown> }) =>
+      apiFetch<{ link: CloakedLinkRecord }>(
+        `/api/affiliates/links/${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        }
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["affiliates", "links"] });
+      void qc.invalidateQueries({ queryKey: ["revenue", "watchdog"] });
+    },
+  });
+}
+
 export function useDeleteCloakedLinkMutation() {
   const qc = useQueryClient();
   return useMutation({

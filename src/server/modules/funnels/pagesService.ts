@@ -8,6 +8,14 @@ import { assertSafeHttpUrl, normalizeSlug } from "../affiliates/urlSafety";
 
 export { renderLandingPageHtml } from "./landingPageHtml";
 
+function validateLeadMagnetLocation(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^\/lm\/[a-z0-9_-]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return assertSafeHttpUrl(trimmed, "Lead Magnet URL");
+}
+
 function mapLandingPageRow(
   row: typeof landingPages.$inferSelect,
   stats?: { views: number; optins: number }
@@ -83,7 +91,7 @@ export function createLandingPage(
   if (findLandingPageBySlug(cleanSlug)) throw new Error("SLUG_EXISTS");
 
   const leadMagnetUrl = input.leadMagnetUrl
-    ? assertSafeHttpUrl(input.leadMagnetUrl, "Lead Magnet URL")
+    ? validateLeadMagnetLocation(input.leadMagnetUrl)
     : null;
 
   if (input.postOptinSlot?.enabled && input.postOptinSlot.targetUrl) {
@@ -153,7 +161,7 @@ export function updateLandingPage(
   const leadMagnetUrl =
     patch.leadMagnetUrl !== undefined
       ? patch.leadMagnetUrl
-        ? assertSafeHttpUrl(patch.leadMagnetUrl, "Lead Magnet URL")
+        ? validateLeadMagnetLocation(patch.leadMagnetUrl)
         : null
       : existing.leadMagnetUrl;
 

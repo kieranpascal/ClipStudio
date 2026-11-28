@@ -82,6 +82,15 @@ export const cloakedLinks = sqliteTable("cloaked_links", {
   defaultLpId: text("default_lp_id").references(() => landingPages.id, { onDelete: "set null" }),
   experimentId: text("experiment_id").references(() => experiments.id, { onDelete: "set null" }),
   subIdTemplate: text("sub_id_template"),
+  fallbackOfferId: text("fallback_offer_id"),
+  fallbackUrl: text("fallback_url"),
+  geoRoutingJson: text("geo_routing_json", { mode: "json" }).$type<Record<string, string>>(),
+  deviceRoutingJson: text("device_routing_json", { mode: "json" }).$type<{
+    mobile?: string;
+    desktop?: string;
+  }>(),
+  failoverActive: integer("failover_active", { mode: "boolean" }).notNull().default(false),
+  failoverReason: text("failover_reason"),
   clickCount: integer("click_count").notNull().default(0),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: text("created_at").notNull(),

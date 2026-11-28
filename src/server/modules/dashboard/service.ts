@@ -36,6 +36,7 @@ import {
 } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
 import { promoteExperimentWinnerToSelfMem } from "../experiments/service";
+import { getWatchdogStatus } from "../revenue/watchdogService";
 import {
   buildAiBrainSection,
   buildMoneySection,
@@ -180,19 +181,37 @@ export async function getDashboardSummary(
       createdAt: s.createdAt,
     }));
 
-  const sponsorBurnAlerts: DashboardActionAlert[] = sponsorRows
-    .filter((sp) => sp.recordType === "sponsor_deal" && sp.spendUsd > 0 && sp.avg30dRoiPct < 0)
-    .slice(0, 5)
-    .map((sp) => ({
-      id: `burn_${sp.id}`,
+  const watchdog = getWatchdogStatus();
+  const watchdogBurnAlerts: DashboardActionAlert[] = watchdog.alerts
+    .filter((a) => a.severity === "crimson")
+    .slice(0, 3)
+    .map((a) => ({
+      id: a.id,
       kind: "sponsor_burn",
-      title: `Sponsor Burn Alert: ${sp.brand}`,
-      detail: `30d ROI ${sp.avg30dRoiPct.toFixed(1)}% on $${sp.spendUsd.toFixed(0)} spend`,
+      title: a.title,
+      detail: a.autoActionTaken ? `${a.detail} · ${a.autoActionTaken}` : a.detail,
       severity: "crimson",
-      entityId: sp.id,
-      entityType: "sponsor",
-      createdAt: sp.updatedAt,
+      entityId: a.entityId,
+      entityType: a.entityType,
+      createdAt: watchdog.lastRunAt,
     }));
+
+  const sponsorBurnAlerts: DashboardActionAlert[] = [
+    ...watchdogBurnAlerts,
+    ...sponsorRows
+      .filter((sp) => sp.recordType === "sponsor_deal" && sp.spendUsd > 0 && sp.avg30dRoiPct < 0)
+      .slice(0, 5)
+      .map((sp) => ({
+        id: `burn_${sp.id}`,
+        kind: "sponsor_burn" as const,
+        title: `Sponsor Burn Alert: ${sp.brand}`,
+        detail: `30d ROI ${sp.avg30dRoiPct.toFixed(1)}% on $${sp.spendUsd.toFixed(0)} spend`,
+        severity: "crimson" as const,
+        entityId: sp.id,
+        entityType: "sponsor",
+        createdAt: sp.updatedAt,
+      })),
+  ].slice(0, 6);
 
   const splitTest = buildSplitTestSection(experimentRows, armRows);
   const aiBrain = await buildAiBrainSection({

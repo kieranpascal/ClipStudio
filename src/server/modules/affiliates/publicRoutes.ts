@@ -22,7 +22,14 @@ export function createPublicRedirectRouter(): Router {
       try {
         const result = resolveCloakedRedirect(
           String(req.params.slug),
-          req.query as Record<string, unknown>
+          req.query as Record<string, unknown>,
+          {
+            countryHeader: String(
+              req.headers["cf-ipcountry"] || req.headers["x-geo-country"] || ""
+            ),
+            acceptLanguage: String(req.headers["accept-language"] || ""),
+            userAgent: String(req.headers["user-agent"] || ""),
+          }
         );
         const fwdProto = String(req.headers["x-forwarded-proto"] || "")
           .split(",")[0]

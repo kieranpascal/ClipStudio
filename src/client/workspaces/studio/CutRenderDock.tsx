@@ -1,7 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Cpu, Download, Film, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { ClipRecord, PostRenderVerification, RenderProfileId } from "../../../shared/types";
+import type {
+  ClipRecord,
+  PlatformUniquenessProfile,
+  PostRenderVerification,
+  RenderProfileId,
+} from "../../../shared/types";
 import {
   useClipAssetsQuery,
   useRenderJobQuery,
@@ -14,6 +19,7 @@ import { useUiStore } from "../../stores/uiStore";
 
 export function CutRenderDock({ clip }: { clip: ClipRecord }) {
   const [renderProfileId, setRenderProfileId] = useState<RenderProfileId>("shorts_rapid_9x16");
+  const [uniquenessProfile, setUniquenessProfile] = useState<"" | PlatformUniquenessProfile>("");
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const { draft, setPlayheadSec } = useStudioStore();
   const { pushToast } = useUiStore();
@@ -55,6 +61,7 @@ export function CutRenderDock({ clip }: { clip: ClipRecord }) {
       clipId: clip.id,
       aspectRatio,
       renderProfileId,
+      ...(uniquenessProfile ? { platformUniquenessProfile: uniquenessProfile } : {}),
       durationSec: Math.min(180, Math.max(5, Number(clip.durationSec || 12))),
       autoShiftCollisionMargin: draft?.layout.autoShiftCollisionMargin !== false,
       includeDisclosureOverlay: Boolean(draft?.layout.disclosureOverlayEnabled),
@@ -141,6 +148,21 @@ export function CutRenderDock({ clip }: { clip: ClipRecord }) {
                 <option value="fast_draft_proxy">Fast Draft Proxy (540×960)</option>
               </>
             )}
+          </select>
+
+          <select
+            aria-label="Platform uniqueness mutator"
+            value={uniquenessProfile}
+            onChange={(e) =>
+              setUniquenessProfile(e.target.value as "" | PlatformUniquenessProfile)
+            }
+            className="h-9 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-mono"
+          >
+            <option value="">Hash: Standard</option>
+            <option value="tiktok_native">Hash: TikTok Native</option>
+            <option value="reels_native">Hash: Reels Native</option>
+            <option value="shorts_native">Hash: Shorts Native</option>
+            <option value="fb_native">Hash: FB Native</option>
           </select>
 
           <button

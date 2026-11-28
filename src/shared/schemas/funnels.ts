@@ -18,7 +18,13 @@ export const createLandingPageSchema = z.object({
   headline: z.string().trim().min(1).max(180),
   subheadline: z.string().trim().max(360).nullable().optional(),
   leadMagnetTitle: z.string().trim().min(1).max(180),
-  leadMagnetUrl: safeHttpUrlSchema.nullable().optional(),
+  leadMagnetUrl: z
+    .union([
+      safeHttpUrlSchema,
+      z.string().trim().regex(/^\/lm\/[a-z0-9_-]+$/i, "Must be http(s) URL or /lm/:slug"),
+    ])
+    .nullable()
+    .optional(),
   ctaButtonText: z.string().trim().min(1).max(60).default("Send Me The Kit"),
   linkedOfferId: z.string().trim().min(1).nullable().optional(),
   linkedSequenceId: z.string().trim().min(1).nullable().optional(),

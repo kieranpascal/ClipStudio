@@ -1,5 +1,6 @@
 import type {
   CaptionSegment,
+  PlatformUniquenessProfile,
   PostRenderVerification,
   RenderProbeInfo,
   StudioLayout,
@@ -15,6 +16,7 @@ export interface VideoRenderRequest {
   durationSec: number;
   fps: number;
   isProxy?: boolean;
+  platformUniquenessProfile?: PlatformUniquenessProfile;
   layout: Partial<StudioLayout>;
   captions: CaptionSegment[];
   sourceVideoPath?: string | null;

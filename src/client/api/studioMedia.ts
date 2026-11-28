@@ -97,6 +97,7 @@ export function useRenderVideoMutation() {
       clipId,
       aspectRatio = "9:16",
       renderProfileId,
+      platformUniquenessProfile,
       durationSec,
       autoShiftCollisionMargin = true,
       includeDisclosureOverlay,
@@ -104,6 +105,7 @@ export function useRenderVideoMutation() {
       clipId: string;
       aspectRatio?: "9:16" | "16:9";
       renderProfileId?: string;
+      platformUniquenessProfile?: string;
       durationSec?: number;
       autoShiftCollisionMargin?: boolean;
       includeDisclosureOverlay?: boolean;
@@ -113,6 +115,7 @@ export function useRenderVideoMutation() {
         body: JSON.stringify({
           aspectRatio,
           ...(renderProfileId ? { renderProfileId } : {}),
+          ...(platformUniquenessProfile ? { platformUniquenessProfile } : {}),
           durationSec,
           autoShiftCollisionMargin,
           includeDisclosureOverlay,

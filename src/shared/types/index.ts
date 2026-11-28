@@ -14,3 +14,4 @@ export * from "./mediaLab";
 export * from "./distribution";
 export * from "./systemPhase8";
 export * from "./phase9a";
+export * from "./revenue";

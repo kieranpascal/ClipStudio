@@ -7,7 +7,9 @@ export type JobType =
   | "email_drip_send"
   | "knowledge_crawl"
   | "self_learn_cycle"
-  | "backup_snapshot";
+  | "backup_snapshot"
+  | "money_daemon_cycle"
+  | "revenue_watchdog";
 
 export type JobStatus = "queued" | "running" | "completed" | "failed";
 
@@ -24,7 +26,9 @@ export type WorkspaceConfigKey =
   | "remote_bridge"
   | "ai_director_policy"
   | "email_settings"
-  | "studio_compliance_defaults";
+  | "studio_compliance_defaults"
+  | "money_daemon_policy"
+  | "watchdog_last_report";
 
 export interface JobRecord {
   id: string;

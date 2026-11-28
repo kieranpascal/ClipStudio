@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deviceRoutingSchema, geoRoutingMapSchema, strictPublicUrlSchema } from "./revenue";
 
 export const safeHttpUrlSchema = z
   .string()
@@ -113,6 +114,11 @@ export const createCloakedLinkSchema = z.object({
   defaultLpId: z.string().trim().min(1).nullable().optional(),
   experimentId: z.string().trim().min(1).nullable().optional(),
   subIdTemplate: z.string().trim().max(160).nullable().optional(),
+  fallbackOfferId: z.string().trim().min(1).nullable().optional(),
+  fallbackUrl: strictPublicUrlSchema.nullable().optional(),
+  geoRouting: geoRoutingMapSchema.nullable().optional(),
+  deviceRouting: deviceRoutingSchema.nullable().optional(),
+  failoverActive: z.boolean().optional(),
   active: z.boolean().optional().default(true),
 });
 

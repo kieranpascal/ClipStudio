@@ -45,6 +45,22 @@ export class JobScheduler {
       description: "Daily SQLite VACUUM INTO snapshot & Markdown export",
       lastEnqueuedAt: null,
     },
+    {
+      id: "sched_money_daemon",
+      jobType: "money_daemon_cycle",
+      intervalMs: 24 * 60 * 60 * 1000,
+      enabled: false,
+      description: "Scheduled Money-Backward EV autopilot cycle",
+      lastEnqueuedAt: null,
+    },
+    {
+      id: "sched_revenue_watchdog",
+      jobType: "revenue_watchdog",
+      intervalMs: 6 * 60 * 60 * 1000,
+      enabled: true,
+      description: "Revenue leak watchdog & automatic /go failover audit",
+      lastEnqueuedAt: null,
+    },
   ];
 
   constructor(private readonly queue: JobQueue = jobQueue) {}

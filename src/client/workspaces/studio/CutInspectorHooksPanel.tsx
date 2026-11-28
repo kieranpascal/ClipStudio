@@ -30,6 +30,7 @@ import {
 import { useSmartCtaMutation } from "../../api/phase9aRevenue";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
+import { PersonaPanelCard } from "./PersonaPanelCard";
 
 export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
   const [targetPlatform, setTargetPlatform] = useState(clip.sourcePlatform || "YouTube Shorts");
@@ -363,6 +364,9 @@ export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
           </div>
         )}
       </section>
+
+      {/* 5. 5-Persona Stress Test + Sends/Reach + EU AI Act Art. 50 */}
+      <PersonaPanelCard clip={clip} />
     </div>
   );
 }

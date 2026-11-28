@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useBrainApprovals } from "../../api/brain";
 import { useMissionsList } from "../../api/missions";
 import {
@@ -17,12 +17,21 @@ import { PlaybookSubView } from "./PlaybookSubView";
 import { PolicyVoiceSubView } from "./PolicyVoiceSubView";
 import { TrainingStudioSubView } from "./TrainingStudioSubView";
 
-type BrainTabId = "missions" | "playbook" | "training" | "policy";
+const MoneyDaemonPanel = lazy(() =>
+  import("../affiliates/autopilot/MoneyDaemonPanel").then((m) => ({
+    default: m.MoneyDaemonPanel,
+  }))
+);
+
+type BrainTabId = "missions" | "playbook" | "training" | "policy" | "daemon";
 
 export function BrainWorkspace() {
   const { activeSubView, pendingMissionDraft } = useUiStore();
   const [tab, setTab] = useState<BrainTabId>(
-    activeSubView === "playbook" || activeSubView === "training" || activeSubView === "policy"
+    activeSubView === "playbook" ||
+      activeSubView === "training" ||
+      activeSubView === "policy" ||
+      activeSubView === "daemon"
       ? activeSubView
       : "missions"
   );
@@ -34,7 +43,8 @@ export function BrainWorkspace() {
       activeSubView === "missions" ||
       activeSubView === "playbook" ||
       activeSubView === "training" ||
-      activeSubView === "policy"
+      activeSubView === "policy" ||
+      activeSubView === "daemon"
     ) {
       setTab(activeSubView);
     }
@@ -116,6 +126,7 @@ export function BrainWorkspace() {
           { id: "playbook", label: "SelfMem Playbook", count: rules.length },
           { id: "training", label: "Training Studio & Swipe File", count: swipeCount },
           { id: "policy", label: "Scheduled Learning & Brand Voice", count: hypothesisCount },
+          { id: "daemon", label: "Money Daemon" },
         ]}
       />
 
@@ -124,6 +135,19 @@ export function BrainWorkspace() {
         {tab === "playbook" && <PlaybookSubView />}
         {tab === "training" && <TrainingStudioSubView />}
         {tab === "policy" && <PolicyVoiceSubView />}
+        {tab === "daemon" && (
+          <div className="p-5">
+            <Suspense
+              fallback={
+                <div className="p-6 text-xs font-mono text-slate-500">
+                  Loading Money Daemon Console...
+                </div>
+              }
+            >
+              <MoneyDaemonPanel />
+            </Suspense>
+          </div>
+        )}
       </div>
     </div>
   );

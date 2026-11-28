@@ -1,5 +1,5 @@
 import { ExternalLink, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useUiStore } from "../../stores/uiStore";
 import {
   useAttributionsQuery,
@@ -26,8 +26,13 @@ import { EpcLeaderboardPanel } from "./EpcLeaderboardPanel";
 import { OffersVaultSubView } from "./OffersVaultSubView";
 import { SponsorsMediaKitSubView } from "./SponsorsMediaKitSubView";
 
+const AutopilotHubSubView = lazy(() =>
+  import("./autopilot/AutopilotHubSubView").then((m) => ({ default: m.AutopilotHubSubView }))
+);
+
 type AffiliatesSubViewId =
   | "vault"
+  | "autopilot"
   | "leaderboard"
   | "bounties"
   | "cloaker"
@@ -41,6 +46,7 @@ export function AffiliatesWorkspace() {
   useEffect(() => {
     if (
       storeSubView === "vault" ||
+      storeSubView === "autopilot" ||
       storeSubView === "leaderboard" ||
       storeSubView === "bounties" ||
       storeSubView === "cloaker" ||
@@ -135,6 +141,7 @@ export function AffiliatesWorkspace() {
         onChange={setSubView}
         tabs={[
           { id: "vault", label: "Dual-Track Vault", count: offers.length },
+          { id: "autopilot", label: "Autopilot & EV" },
           { id: "leaderboard", label: "EPC & LTV Leaderboard" },
           { id: "bounties", label: "Clipping Bounties", count: bountiesData?.bounties.length || 0 },
           { id: "cloaker", label: "/go & Attribution", count: linksCount },
@@ -153,6 +160,20 @@ export function AffiliatesWorkspace() {
         ) : (
           <>
             {subView === "vault" && <OffersVaultSubView data={offersData} />}
+            {subView === "autopilot" && (
+              <Suspense
+                fallback={
+                  <div className="p-8 text-xs font-mono text-slate-500">
+                    Loading Autopilot &amp; EV Engine...
+                  </div>
+                }
+              >
+                <AutopilotHubSubView
+                  offers={offers}
+                  bounties={bountiesData?.bounties || []}
+                />
+              </Suspense>
+            )}
             {subView === "leaderboard" && <EpcLeaderboardPanel />}
             {subView === "bounties" && <ClippingBountiesSubView data={bountiesData} />}
             {subView === "cloaker" && <CloakerAttributionSubView offers={offers} />}

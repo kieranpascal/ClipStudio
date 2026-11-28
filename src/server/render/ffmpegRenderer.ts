@@ -23,6 +23,7 @@ import {
 } from "./ffmpegProbe";
 import { buildAssSubtitleFile, evaluateSubtitleCollision } from "./subtitleGuard";
 import { getRenderProfile } from "./renderProfiles";
+import { buildUniquenessMutation } from "./uniquenessMutator";
 import {
   type RenderEngine,
   type VideoRenderOutput,
@@ -108,9 +109,13 @@ export class FFmpegRenderEngine implements RenderEngine {
         inputArgs.push("-i", req.voiceoverWavPath!);
       }
 
-      const scaleFilter =
-        `scale=${req.width}:${req.height}:force_original_aspect_ratio=increase,` +
-        `crop=${req.width}:${req.height},setsar=1`;
+      const uniquenessPlan = req.platformUniquenessProfile
+        ? buildUniquenessMutation(req.platformUniquenessProfile, req.width, req.height, req.fps)
+        : null;
+      const scaleFilter = uniquenessPlan
+        ? uniquenessPlan.videoFilterChain
+        : `scale=${req.width}:${req.height}:force_original_aspect_ratio=increase,` +
+          `crop=${req.width}:${req.height},setsar=1`;
       const subtitlePart = probe.hasLibass ? ",ass=captions.ass" : "";
       const videoFilter = `[0:v]${scaleFilter}${subtitlePart}[vout]`;
 
@@ -156,6 +161,7 @@ export class FFmpegRenderEngine implements RenderEngine {
         "2",
         "-movflags",
         "+faststart",
+        ...(uniquenessPlan ? uniquenessPlan.extraOutputArgs : []),
         outputPath,
       ];
 
@@ -328,6 +334,13 @@ async function executeVideoRenderJob(
     durationSec,
     fps: profile.fps,
     isProxy: profile.isProxy,
+    platformUniquenessProfile:
+      payload.platformUniquenessProfile === "tiktok_native" ||
+      payload.platformUniquenessProfile === "reels_native" ||
+      payload.platformUniquenessProfile === "shorts_native" ||
+      payload.platformUniquenessProfile === "fb_native"
+        ? payload.platformUniquenessProfile
+        : undefined,
     layout,
     captions,
     sourceVideoPath:

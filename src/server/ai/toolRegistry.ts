@@ -16,6 +16,7 @@ import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
 import { EXPERIMENT_TOOL_DEFINITIONS } from "./tools/experimentTools";
 import { MEDIA_DISTRIBUTION_TOOL_DEFINITIONS } from "./tools/mediaDistributionTools";
 import { RESEARCH_TOOL_DEFINITIONS } from "./tools/researchTools";
+import { REVENUE_TOOL_DEFINITIONS } from "./tools/revenueTools";
 import { STUDIO_TOOL_DEFINITIONS } from "./tools/studioTools";
 import { SYSTEM_TOOL_DEFINITIONS } from "./tools/systemTools";
 import type { ToolDefinition, ToolInvocationContext } from "./tools/types";
@@ -30,6 +31,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...AFFILIATE_TOOL_DEFINITIONS,
   ...EXPERIMENT_TOOL_DEFINITIONS,
   ...MEDIA_DISTRIBUTION_TOOL_DEFINITIONS,
+  ...REVENUE_TOOL_DEFINITIONS,
   ...SYSTEM_TOOL_DEFINITIONS,
 };
 

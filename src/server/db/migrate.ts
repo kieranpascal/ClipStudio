@@ -4,6 +4,7 @@ import { SCHEMA_DDL_STATEMENTS } from "./ddl";
 import { applyPhase6Migrations } from "./migrationsPhase6";
 import { applyPhase7Migrations } from "./migrationsPhase7";
 import { applyPhase9aMigrations } from "./migrationsPhase9a";
+import { applyPhase9b5Migrations } from "./migrationsPhase9b5";
 
 export function runMigrations(sqliteInstance: Database.Database = defaultSqlite): {
   migrationId: string;
@@ -34,5 +35,6 @@ export function runMigrations(sqliteInstance: Database.Database = defaultSqlite)
   applyPhase6Migrations(sqliteInstance);
   applyPhase7Migrations(sqliteInstance);
   applyPhase9aMigrations(sqliteInstance);
+  applyPhase9b5Migrations(sqliteInstance);
   return { migrationId, newlyApplied };
 }
