@@ -174,13 +174,17 @@ export type MotionCardTemplateId =
   | "payout_receipt"
   | "stat_counter"
   | "imessage_bubble"
-  | "vs_comparison";
+  | "vs_comparison"
+  | "dashboard_kpi_pop"
+  | "comment_reply_card";
 
 export interface GenerateMotionCardResponse {
   asset: ClipMediaAssetRecord;
   template: MotionCardTemplateId;
   streamUrl: string;
   previewSvgDataUri: string;
+  posterThumbnailUrl?: string | null;
+  accentColor?: string;
   width: number;
   height: number;
   durationSec: number;

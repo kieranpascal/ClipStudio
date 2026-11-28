@@ -1,16 +1,18 @@
-import { Activity, Eye, Loader2, Scissors } from "lucide-react";
+import { Activity, Eye, Loader2, Scissors, Zap } from "lucide-react";
 import { useState } from "react";
 import type { ClipRecord, FirstFrameAuditResult } from "../../../shared/types";
 import {
   useClipTelemetryQuery,
   useRunPsychoacousticScanMutation,
 } from "../../api/apexIntel";
+import { useAutoJumpCutMutation } from "../../api/studioAcademyPitch";
 import { useUiStore } from "../../stores/uiStore";
 
 export function PsychoacousticAuditCard({ clip }: { clip: ClipRecord }) {
   const { pushToast } = useUiStore();
   const telemetryQuery = useClipTelemetryQuery(clip.id);
   const scanMut = useRunPsychoacousticScanMutation();
+  const jumpMut = useAutoJumpCutMutation();
   const [firstFrame, setFirstFrame] = useState<FirstFrameAuditResult | null>(null);
 
   const latestScan = telemetryQuery.data?.scans?.[0] ?? null;
@@ -37,19 +39,33 @@ export function PsychoacousticAuditCard({ clip }: { clip: ClipRecord }) {
             Detects &gt;0.4s dead air, flat audio, &gt;3.5s static frames, &amp; mobile first-frame contrast.
           </div>
         </div>
-        <button
-          type="button"
-          disabled={scanMut.isPending}
-          onClick={() => void handleScan()}
-          className="h-7 px-3 rounded-xs bg-[#E1392B] hover:bg-[#c83024] text-white font-semibold text-[11px] inline-flex items-center gap-1.5"
-        >
-          {scanMut.isPending ? (
-            <Loader2 className="w-3 h-3 animate-spin" />
-          ) : (
-            <Scissors className="w-3 h-3" />
-          )}
-          <span>Run Psychoacoustic Scan</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            disabled={scanMut.isPending}
+            onClick={() => void handleScan()}
+            className="h-7 px-3 rounded-xs bg-[#E1392B] hover:bg-[#c83024] text-white font-semibold text-[11px] inline-flex items-center gap-1.5"
+          >
+            {scanMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Scissors className="w-3 h-3" />}
+            <span>Run Psychoacoustic Scan</span>
+          </button>
+          <button
+            type="button"
+            disabled={jumpMut.isPending}
+            onClick={async () => {
+              const res = await jumpMut.mutateAsync({ clipId: clip.id });
+              pushToast({
+                title: `Auto Jump-Cut Applied (-${res.secondsTrimmed}s)`,
+                detail: `${res.beforeDurationSec}s → ${res.afterDurationSec}s (${res.cutsApplied} cuts)`,
+                tone: "emerald",
+              });
+            }}
+            className="h-7 px-2.5 rounded-xs border border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981] font-semibold text-[11px] inline-flex items-center gap-1"
+          >
+            {jumpMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
+            <span>Auto Jump-Cut</span>
+          </button>
+        </div>
       </div>
 
       {latestScan && (

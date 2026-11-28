@@ -23,11 +23,25 @@ export function StudioWorkspace() {
     setSelectedClipId,
     setActiveSubView,
   } = useStudioStore();
-  const { selectedEntity, setSelectedEntity, setActiveWorkspace } = useUiStore();
+  const { selectedEntity, activeSubView: uiSubView, setSelectedEntity, setActiveWorkspace } =
+    useUiStore();
 
   const clipsQuery = useClipsQuery();
   const capsQuery = useStudioCapabilitiesQuery();
   const clips = clipsQuery.data?.clips || [];
+
+  useEffect(() => {
+    if (
+      uiSubView === "media-bin" ||
+      uiSubView === "cut-studio" ||
+      uiSubView === "carousel" ||
+      uiSubView === "vod" ||
+      uiSubView === "long-form" ||
+      uiSubView === "templates"
+    ) {
+      setActiveSubView(uiSubView);
+    }
+  }, [uiSubView, setActiveSubView]);
 
   useEffect(() => {
     if (selectedEntity?.type === "clip" && selectedEntity.id) {

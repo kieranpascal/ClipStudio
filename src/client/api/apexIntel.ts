@@ -178,6 +178,7 @@ export function useSynthesizeMotionCardMutation() {
       headline: string;
       metricValue: string;
       subtitle: string;
+      accentColor?: string;
       clipId?: string;
       durationSec?: number;
     }) =>

@@ -15,10 +15,11 @@ import { AcademyAtlasSubView } from "./AcademyAtlasSubView";
 import { BackupsRecoverySubView } from "./BackupsRecoverySubView";
 import { ComputeControlSubView } from "./ComputeControlSubView";
 import { GitOpsMcpSubView } from "./GitOpsMcpSubView";
+import { LivingPitchDeckPanel } from "./LivingPitchDeckPanel";
 import { RemoteOpsSubView } from "./RemoteOpsSubView";
 import { SecurityAuditSubView } from "./SecurityAuditSubView";
 
-type SystemSubViewId = "compute" | "remote" | "backups" | "security" | "gitops" | "academy";
+type SystemSubViewId = "compute" | "remote" | "backups" | "security" | "gitops" | "academy" | "pitch";
 
 export function SystemWorkspace() {
   const storeSubView = useUiStore((s) => s.activeSubView);
@@ -30,7 +31,8 @@ export function SystemWorkspace() {
       storeSubView === "backups" ||
       storeSubView === "security" ||
       storeSubView === "gitops" ||
-      storeSubView === "academy"
+      storeSubView === "academy" ||
+      storeSubView === "pitch"
     ) {
       setSubView(storeSubView);
     }
@@ -101,6 +103,7 @@ export function SystemWorkspace() {
           { id: "security", label: "Security Vault & Audit Logs" },
           { id: "gitops", label: "GitOps, MCP & VPS Pack", count: mcpCount },
           { id: "academy", label: "20-Ch Academy & 61-Feature Atlas" },
+          { id: "pitch", label: "Living Pitch Deck" },
         ]}
       />
 
@@ -111,6 +114,11 @@ export function SystemWorkspace() {
         {subView === "security" && <SecurityAuditSubView />}
         {subView === "gitops" && <GitOpsMcpSubView />}
         {subView === "academy" && <AcademyAtlasSubView />}
+        {subView === "pitch" && (
+          <div className="p-5">
+            <LivingPitchDeckPanel />
+          </div>
+        )}
       </div>
     </div>
   );

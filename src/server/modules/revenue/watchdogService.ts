@@ -10,6 +10,7 @@ import {
   clippingBounties,
   clips,
   cloakedLinks,
+  ugcCreativePacks,
   ugcPacks,
   workspaceConfig,
 } from "../../db/schema";
@@ -27,6 +28,7 @@ export function runRevenueWatchdog(
   const bounties = db.select().from(clippingBounties).all();
   const clipRows = db.select().from(clips).all();
   const ugcRows = db.select().from(ugcPacks).all();
+  const studioUgcRows = db.select().from(ugcCreativePacks).all();
 
   const offerById = new Map(offers.map((o) => [o.id, o]));
   const alerts: WatchdogAlert[] = [];
@@ -156,11 +158,29 @@ export function runRevenueWatchdog(
     }
   }
 
+  for (const pack of studioUgcRows) {
+    if (pack.usageRightsDays === 0) continue;
+    const expMs = Date.parse(pack.expiresAt);
+    if (Number.isFinite(expMs) && expMs - nowMs <= 14 * 86_400_000) {
+      const daysLeft = Math.ceil((expMs - nowMs) / 86_400_000);
+      alerts.push({
+        id: `wd_ugcp_${pack.id}`,
+        kind: "ugc_rights_expiring",
+        severity: daysLeft <= 3 ? "crimson" : "amber",
+        entityType: "ugc_pack",
+        entityId: pack.id,
+        title: `Studio UGC Rights ${daysLeft <= 0 ? "Expired" : `Expiring in ${daysLeft}d`}: ${pack.brandName}`,
+        detail: `${pack.targetPlatform} 3×2×2 buyout $${pack.buyoutTotalUsd.toFixed(0)} · send renewal pitch.`,
+        autoActionTaken: null,
+      });
+    }
+  }
+
   const report: WatchdogReport = {
     checkedLinks: links.length,
     checkedOffers: offers.length,
     checkedBounties: bounties.length,
-    checkedUgcPacks: ugcRows.length,
+    checkedUgcPacks: ugcRows.length + studioUgcRows.length,
     failoversTriggered,
     alerts,
     lastRunAt: nowIso,

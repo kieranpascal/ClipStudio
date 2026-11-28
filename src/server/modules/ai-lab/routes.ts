@@ -11,7 +11,8 @@ import {
   generateMotionCardSchema,
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody } from "../../middleware/validate";
-import { synthesizeMotionCard } from "../../render/motionCardSynth";
+import { resolveDataDir } from "../../db/client";
+import { listProceduralMotionCards, synthesizeMotionCard } from "../../render/motionCardSynth";
 import { getAiLabBudgetSummary } from "./costGuard";
 import { resolveAiLabDir } from "./localGenerators";
 import {
@@ -101,6 +102,32 @@ export function createAiLabRouter(): Router {
       }
       next(err);
     }
+  });
+
+  router.get("/motion-cards", (_req, res) => {
+    sendOk(res, { cards: listProceduralMotionCards() });
+  });
+
+  router.get("/motion-cards/thumbs/:filename", (req, res) => {
+    const filename = String(req.params.filename);
+    if (
+      req.originalUrl.includes("..") ||
+      req.originalUrl.toLowerCase().includes("%2e") ||
+      !SAFE_FILENAME_RE.test(filename) ||
+      !filename.toLowerCase().endsWith(".png")
+    ) {
+      sendError(res, 400, "INVALID_THUMB_PATH", "Invalid motion-card thumbnail path");
+      return;
+    }
+    const baseDir = path.resolve(resolveDataDir(), "motion-cards", "thumbs");
+    const targetPath = path.resolve(baseDir, filename);
+    if (!targetPath.startsWith(baseDir + path.sep) || !fs.existsSync(targetPath)) {
+      sendError(res, 404, "THUMB_NOT_FOUND", "Motion-card thumbnail not found");
+      return;
+    }
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.sendFile(targetPath);
   });
 
   router.post(

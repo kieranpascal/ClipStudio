@@ -55,6 +55,8 @@ export const motionCardTemplateSchema = z.enum([
   "stat_counter",
   "imessage_bubble",
   "vs_comparison",
+  "dashboard_kpi_pop",
+  "comment_reply_card",
 ]);
 
 export const generateMotionCardSchema = z.object({
@@ -62,6 +64,7 @@ export const generateMotionCardSchema = z.object({
   headline: z.string().trim().min(1).max(80),
   metricValue: z.string().trim().min(1).max(40).default("+$1,420.00"),
   subtitle: z.string().trim().min(1).max(140).default("Verified Recurring Payout"),
+  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   clipId: z.string().trim().min(1).max(120).optional(),
   durationSec: z.number().min(2).max(8).optional().default(4),
 });

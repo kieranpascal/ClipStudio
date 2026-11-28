@@ -1,0 +1,121 @@
+import type { VisualDiagramKey } from "./types";
+
+const DIAGRAM_META: Record<
+  VisualDiagramKey,
+  { badge: string; title: string; accent: string; nodes: [string, string, string]; kpi: string }
+> = {
+  command_dashboard: {
+    badge: "01 · COMMAND DECK",
+    title: "5-Lens Live Telemetry & Morning CEO Briefing",
+    accent: "#E1392B",
+    nodes: ["SQLite WAL Telemetry", "ASK Gate Inbox", "$/hr Capital Allocator"],
+    kpi: "60s Executive Pulse · Live vs Forecast",
+  },
+  research_radar: {
+    badge: "02 · RESEARCH & INTEL",
+    title: "TrendPulse, Rival X-Ray & Cross-Niche Format DNA",
+    accent: "#38BDF8",
+    nodes: ["Outlier & Gap Scan", "Rival X-Ray (DM/SaaS)", "Cross-Niche DNA Port"],
+    kpi: "Novelty Score + Half-Life Decay Clock",
+  },
+  studio_cut_psycho: {
+    badge: "03 · DEEP STUDIO CRAFT",
+    title: "FFmpeg Auto Jump-Cut, 4-Frame Lab & Mid-Clip CTA",
+    accent: "#E1392B",
+    nodes: ["silencedetect (>0.4s)", "0.18s Breath + 1.04x Zoom", "55–72% Mid-Clip CTA"],
+    kpi: "Local FFmpeg MP4 + 4 PNG Scroll-Stop Frames",
+  },
+  ugc_matrix: {
+    badge: "03 · UGC MATRIX STUDIO",
+    title: "Brand UGC 3×2×2 Ad Pack & Usage Rights Tracker",
+    accent: "#10B981",
+    nodes: ["3 Scroll-Stop Hooks", "2 Proof Bodies", "2 Direct-Response CTAs"],
+    kpi: "12 Modular Permutations · /ugc/:token",
+  },
+  media_ai_lab: {
+    badge: "04 · $0 MEDIA & AI LAB",
+    title: "6-Prop Procedural Hook Gallery & -14 LUFS DSP",
+    accent: "#F59E0B",
+    nodes: ["6 Procedural Props ($0)", "PNG Poster Gallery", "1-Click Clip Cue Inject"],
+    kpi: "1080×1920 MP4 + PNG Thumbnails ($0 Cloud)",
+  },
+  affiliates_ev: {
+    badge: "05 · EV & OFFER LADDERS",
+    title: "Money-Backward EV Matrix, Bounties & Day-4 Downsells",
+    accent: "#10B981",
+    nodes: ["EV = P(Dist)×Views×LTV", "Day-4 Downsell Pivot", "Sponsor Buyout Floor"],
+    kpi: "Recurring MRR + Clipping Bounties + Media Kit",
+  },
+  funnels_dm: {
+    badge: "05 · DM & BRIDGE FUNNELS",
+    title: "Comment-to-DM Triggers, /lm Magnets & /go Smart Routing",
+    accent: "#38BDF8",
+    nodes: ["Keyword DM Trigger", "/lm Printable + /lp Opt-In", "Geo/Device /go Failover"],
+    kpi: "Watchdog Leak Guard + Sandbox Drip",
+  },
+  experiments_bandits: {
+    badge: "06 · QUANT & BANDIT LAB",
+    title: "Contextual Thompson Bandits & Churn-Adjusted LTV",
+    accent: "#A855F7",
+    nodes: ["Platform×Geo×Device", "Beta(a,b) Traffic Shift", "Kill-Switch Holdout"],
+    kpi: "Immutable Attribution Sankey + 24×7 Heatmap",
+  },
+  publish_cascade: {
+    badge: "07 · WAVE CASCADE FLEET",
+    title: "Staggered 4-Wave Cascade, Golden Hour & Sentinel",
+    accent: "#F59E0B",
+    nodes: ["Wave 1 IG Trial Reel", "Perceptual Mutator", "0.5x Shadowban Sentinel"],
+    kpi: "ASA/FTC Disclosure + 12-Platform Expansion",
+  },
+  brain_selfmem: {
+    badge: "08 · SELFMEM & RED-TEAM",
+    title: "Causal Shapley Credit, Red-Team & 12-Stage Missions",
+    accent: "#E1392B",
+    nodes: ["Shapley Rule Credit", "Red-Team Pre-Mortem", "Auto-Promoted Playbook"],
+    kpi: "Feeds Live Lessons to AI Learning Center",
+  },
+  system_security: {
+    badge: "09 · INFRA, VAULT & POCKET CEO",
+    title: "ROI Compute Throttler, Pocket CEO & 3-2-1 Backups",
+    accent: "#10B981",
+    nodes: ["$0 LM Studio Throttler", "1-Tap APR-xxx Pocket CEO", "VACUUM + Litestream R2"],
+    kpi: "AES-256-GCM Vault + >=24 MCP Tools",
+  },
+  pitch_academy: {
+    badge: "09 · LIVING PITCH & ACADEMY",
+    title: "Auto-Growing Interactive Training Center & /pitch Deck",
+    accent: "#E1392B",
+    nodes: ["Unified Feature Registry", "SQLite Step Mastery", "Live /pitch + SelfMem Feed"],
+    kpi: "Auto-Expands With Every Phase & AI Rule",
+  },
+};
+
+export function renderVisualDiagramSvg(key: VisualDiagramKey): string {
+  const m = DIAGRAM_META[key] || DIAGRAM_META.command_dashboard;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="${m.title}">
+  <rect width="640" height="240" rx="6" fill="#0B0E14"/>
+  <rect x="12" y="12" width="616" height="216" rx="4" fill="#151922" stroke="#252C3B" stroke-width="1.5"/>
+  <rect x="12" y="12" width="616" height="4" fill="${m.accent}"/>
+  <text x="28" y="42" fill="${m.accent}" font-family="monospace" font-size="11" font-weight="700" letter-spacing="1">${m.badge}</text>
+  <text x="28" y="68" fill="#F8FAFC" font-family="sans-serif" font-size="17" font-weight="700">${m.title}</text>
+  <rect x="28" y="92" width="176" height="74" rx="4" fill="#0E1117" stroke="#252C3B"/>
+  <text x="40" y="114" fill="#94A3B8" font-family="monospace" font-size="10">STAGE 01</text>
+  <text x="40" y="138" fill="#F8FAFC" font-family="sans-serif" font-size="12" font-weight="600">${m.nodes[0]}</text>
+  <path d="M208 129 L228 129" stroke="${m.accent}" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="232" y="92" width="176" height="74" rx="4" fill="#0E1117" stroke="${m.accent}" stroke-opacity="0.7"/>
+  <text x="244" y="114" fill="${m.accent}" font-family="monospace" font-size="10">ENGINE</text>
+  <text x="244" y="138" fill="#F8FAFC" font-family="sans-serif" font-size="12" font-weight="600">${m.nodes[1]}</text>
+  <path d="M412 129 L432 129" stroke="#10B981" stroke-width="2"/>
+  <rect x="436" y="92" width="176" height="74" rx="4" fill="#0E1117" stroke="#10B981" stroke-opacity="0.6"/>
+  <text x="448" y="114" fill="#10B981" font-family="monospace" font-size="10">REVENUE / OUTCOME</text>
+  <text x="448" y="138" fill="#F8FAFC" font-family="sans-serif" font-size="12" font-weight="600">${m.nodes[2]}</text>
+  <rect x="28" y="182" width="584" height="30" rx="3" fill="#0B0E14" stroke="#252C3B"/>
+  <circle cx="44" cy="197" r="4" fill="#10B981"/>
+  <text x="58" y="201" fill="#CBD5E1" font-family="monospace" font-size="11">${m.kpi}</text>
+</svg>`;
+}
+
+export function getVisualDiagramDataUri(key: VisualDiagramKey): string {
+  const svg = renderVisualDiagramSvg(key);
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}

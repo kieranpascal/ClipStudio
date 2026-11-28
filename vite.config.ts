@@ -37,6 +37,9 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id: string) {
+            if (id.includes('src/shared/registry/')) {
+              return 'registry-data';
+            }
             if (!id.includes('node_modules')) return undefined;
             if (
               id.includes('node_modules/react/') ||

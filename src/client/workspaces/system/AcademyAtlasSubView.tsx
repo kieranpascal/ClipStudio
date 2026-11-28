@@ -13,11 +13,15 @@ import { useMemo, useState } from "react";
 import { useUiStore } from "../../stores/uiStore";
 import { V2_FEATURE_ATLAS } from "./academyAtlas";
 import { V2_ACADEMY_CHAPTERS } from "./academyData";
+import { InteractiveTrainingCenterPanel } from "./InteractiveTrainingCenterPanel";
+import { LivingPitchDeckPanel } from "./LivingPitchDeckPanel";
 import { MoneySimulatorChecklistCard } from "./MoneySimulatorChecklistCard";
 
 export function AcademyAtlasSubView() {
   const { setActiveWorkspace, setUiMode } = useUiStore();
-  const [viewMode, setViewMode] = useState<"chapters" | "atlas" | "simulator">("chapters");
+  const [viewMode, setViewMode] = useState<
+    "chapters" | "atlas" | "simulator" | "training" | "pitch"
+  >("chapters");
   const [activeId, setActiveId] = useState(V2_ACADEMY_CHAPTERS[0].id);
   const [search, setSearch] = useState("");
   const [presenter, setPresenter] = useState(false);
@@ -133,6 +137,24 @@ export function AcademyAtlasSubView() {
             >
               <span>Money Playbook &amp; Checklist</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("training")}
+              className={`h-7 px-2.5 rounded-xs inline-flex items-center gap-1 ${
+                viewMode === "training" ? "bg-[#E1392B] text-white font-semibold" : "text-slate-500"
+              }`}
+            >
+              <span>Interactive Training Center</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("pitch")}
+              className={`h-7 px-2.5 rounded-xs inline-flex items-center gap-1 ${
+                viewMode === "pitch" ? "bg-[#E1392B] text-white font-semibold" : "text-slate-500"
+              }`}
+            >
+              <span>Living Pitch Deck</span>
+            </button>
           </div>
 
           <div className="relative">
@@ -165,7 +187,11 @@ export function AcademyAtlasSubView() {
         </div>
       </div>
 
-      {viewMode === "simulator" ? (
+      {viewMode === "training" ? (
+        <InteractiveTrainingCenterPanel />
+      ) : viewMode === "pitch" ? (
+        <LivingPitchDeckPanel />
+      ) : viewMode === "simulator" ? (
         <MoneySimulatorChecklistCard />
       ) : viewMode === "atlas" ? (
         <div className="rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] overflow-hidden">

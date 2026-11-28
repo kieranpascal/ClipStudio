@@ -285,6 +285,12 @@ export function ProgramPreviewMonitor({
           {playheadSec.toFixed(1)}s
         </span>
       </div>
+      {layout.midClipCta?.linkedSlugOrKeyword && (
+        <div className="px-2 py-1 rounded-xs border border-[#10B981]/35 bg-[#10B981]/10 font-mono text-[10px] text-[#10B981] flex items-center justify-between gap-2">
+          <span>MID-CLIP CTA @ {layout.midClipCta.timestampSec}s ({layout.midClipCta.timestampPct}%)</span>
+          <span className="font-bold">{layout.midClipCta.linkedSlugOrKeyword}</span>
+        </div>
+      )}
     </div>
   );
 }

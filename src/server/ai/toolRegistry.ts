@@ -19,6 +19,7 @@ import { EXPERIMENT_TOOL_DEFINITIONS } from "./tools/experimentTools";
 import { MEDIA_DISTRIBUTION_TOOL_DEFINITIONS } from "./tools/mediaDistributionTools";
 import { RESEARCH_TOOL_DEFINITIONS } from "./tools/researchTools";
 import { REVENUE_TOOL_DEFINITIONS } from "./tools/revenueTools";
+import { STUDIO_ACADEMY_TOOL_DEFINITIONS } from "./tools/studioAcademyTools";
 import { STUDIO_TOOL_DEFINITIONS } from "./tools/studioTools";
 import { SYSTEM_TOOL_DEFINITIONS } from "./tools/systemTools";
 import type { ToolDefinition, ToolInvocationContext } from "./tools/types";
@@ -36,6 +37,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...REVENUE_TOOL_DEFINITIONS,
   ...APEX_INTEL_TOOL_DEFINITIONS,
   ...APEX_QUANT_FLEET_TOOL_DEFINITIONS,
+  ...STUDIO_ACADEMY_TOOL_DEFINITIONS,
   ...SYSTEM_TOOL_DEFINITIONS,
 };
 

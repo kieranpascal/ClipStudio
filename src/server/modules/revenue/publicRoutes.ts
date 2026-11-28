@@ -10,7 +10,8 @@ import {
   renderLeadMagnetHtml,
   renderLeadMagnetMarkdown,
 } from "./leadMagnetService";
-import { renderUgcPackHtml } from "./ugcHtml";
+import { findUgcCreativePackByToken } from "../studio/ugcPackService";
+import { renderUgcCreativePackHtml, renderUgcPackHtml } from "./ugcHtml";
 import { findUgcPackByToken } from "./wizardsService";
 
 const slugParamSchema = z.object({ slug: slugSchema });
@@ -58,7 +59,13 @@ export function createPublicUgcRouter(): Router {
     publicRedirectRateLimiter,
     validateParams(tokenParamSchema),
     (req, res) => {
-      const pack = findUgcPackByToken(String(req.params.token));
+      const token = String(req.params.token);
+      const studioPack = findUgcCreativePackByToken(token);
+      if (studioPack) {
+        res.status(200).type("html").send(renderUgcCreativePackHtml(studioPack));
+        return;
+      }
+      const pack = findUgcPackByToken(token);
       if (!pack) {
         res
           .status(404)

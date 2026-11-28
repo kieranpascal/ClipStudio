@@ -22,6 +22,7 @@ import { probeFfmpegCapabilities } from "../../render/ffmpegProbe";
 import { listRenderEngines } from "../../render/types";
 import { createStudioApexRouter } from "./apexStudioRoutes";
 import { createStudioPhase9aRouter } from "./phase9aRoutes";
+import { createStudioCraftRouter } from "./studioCraftRoutes";
 import { transcribeWithLocalWhisper } from "../../render/whisperTranscribe";
 import {
   exportCarouselDeck,
@@ -69,6 +70,7 @@ export function createStudioRouter(): Router {
   const router = Router();
   router.use(createStudioPhase9aRouter());
   router.use(createStudioApexRouter());
+  router.use(createStudioCraftRouter());
 
   router.get("/capabilities", async (_req, res) => {
     const renderProbe = await probeFfmpegCapabilities();

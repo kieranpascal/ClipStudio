@@ -7,3 +7,4 @@
 
 - Keep Vite 7 (^7.3.8) and @vitejs/plugin-react (^5.2.0) locked (do not upgrade to Vite 8 on Windows).
 - Use Zod v4 syntax (z.string().min(1) instead of .nonempty()).
+- Auto-Growing Registry Rule: Phases 10C, 10D, 10E, and 9C MUST register every new feature into src/shared/registry/ so the Living Pitch Deck (/pitch) and Visual Interactive Training Center grow automatically with every commit.

@@ -99,6 +99,7 @@ export function buildAssSubtitleFile(input: {
     `Style: HookBanner,Arial,${width >= height ? 44 : 52},&H00FFFFFF,&H002B39E1,&H002B39E1,&HCC151922,1,0,0,0,100,100,0,0,3,14,0,8,64,64,135,1`,
     `Style: Disclosure,Arial,28,&H0094E2D5,&H00000000,&H00000000,&HB00B0E14,1,0,0,0,100,100,0,0,3,8,0,7,48,48,54,1`,
     `Style: Watermark,Arial,26,&H99F8FAFC,&H00000000,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,2,0,9,48,48,54,1`,
+    `Style: MidCta,Arial,${width >= height ? 34 : 42},&H0081B910,&H00000000,&H000B0E14,&HCC151922,1,0,0,0,100,100,0,0,3,10,0,2,64,64,460,1`,
     "",
     "[Events]",
     "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -129,6 +130,15 @@ export function buildAssSubtitleFile(input: {
   if (layout.watermarkHandle) {
     events.push(
       `Dialogue: 1,0:00:00.00,${formatAssTime(durationSec)},Watermark,,0,0,0,,${escapeAssText(layout.watermarkHandle)}`
+    );
+  }
+
+  if (layout.midClipCta?.spokenBridgeCue) {
+    const ctaStart = Math.max(0.5, Math.min(durationSec - 1, layout.midClipCta.timestampSec));
+    const ctaEnd = Math.min(durationSec, ctaStart + 4);
+    const label = `${layout.midClipCta.spokenBridgeCue} [${layout.midClipCta.linkedSlugOrKeyword}]`;
+    events.push(
+      `Dialogue: 2,${formatAssTime(ctaStart)},${formatAssTime(ctaEnd)},MidCta,,0,0,0,,${escapeAssText(label)}`
     );
   }
 

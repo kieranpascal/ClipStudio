@@ -1,4 +1,5 @@
 import type { ContentNiche, SocialPlatform, SupportedLocale } from "./common";
+import type { MidClipCtaPlacement } from "./studioAcademyPitch";
 
 export type LayoutTemplate =
   | "split-stack"
@@ -75,6 +76,7 @@ export interface StudioLayout {
   autoShiftCollisionMargin?: boolean;
   disclosureOverlayEnabled?: boolean;
   disclosureOverlayText?: string;
+  midClipCta?: MidClipCtaPlacement;
 }
 
 export interface CaptionSegment {

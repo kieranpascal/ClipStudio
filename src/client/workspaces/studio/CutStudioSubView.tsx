@@ -9,6 +9,8 @@ import { CutInspectorCaptionsAudioPanel } from "./CutInspectorCaptionsAudioPanel
 import { CutInspectorHooksPanel } from "./CutInspectorHooksPanel";
 import { CutRenderDock } from "./CutRenderDock";
 import { ProgramPreviewMonitor } from "./ProgramPreviewMonitor";
+import { StudioCraftPanel } from "./StudioCraftPanel";
+import { UgcMatrixStudioCard } from "./UgcMatrixStudioCard";
 
 export function CutStudioSubView({
   clips,
@@ -19,7 +21,7 @@ export function CutStudioSubView({
   activeClip: ClipRecord | null;
   onSelectClip: (clipId: string) => void;
 }) {
-  const [inspectorTab, setInspectorTab] = useState<"hooks" | "captions">("hooks");
+  const [inspectorTab, setInspectorTab] = useState<"hooks" | "captions" | "craft">("hooks");
   const [diffDrawerOpen, setDiffDrawerOpen] = useState(false);
   const { draft, isPlaying, setIsPlaying, setPlayheadSec, loadDraftFromClip } =
     useStudioStore();
@@ -120,6 +122,17 @@ export function CutStudioSubView({
           >
             Templates · Localize · Audio DSP
           </button>
+          <button
+            type="button"
+            onClick={() => setInspectorTab("craft")}
+            className={`h-7 px-3 rounded-[2px] font-semibold ${
+              inspectorTab === "craft"
+                ? "bg-white dark:bg-[#151922] text-[#0B1120] dark:text-white"
+                : "text-slate-500"
+            }`}
+          >
+            Craft · Filmstrip · UGC 3×2×2
+          </button>
         </div>
       </div>
 
@@ -134,8 +147,13 @@ export function CutStudioSubView({
         <div className="xl:col-span-7">
           {inspectorTab === "hooks" ? (
             <CutInspectorHooksPanel clip={activeClip} />
-          ) : (
+          ) : inspectorTab === "captions" ? (
             <CutInspectorCaptionsAudioPanel clip={activeClip} />
+          ) : (
+            <div className="space-y-4">
+              <StudioCraftPanel clip={activeClip} />
+              <UgcMatrixStudioCard clip={activeClip} />
+            </div>
           )}
         </div>
       </div>

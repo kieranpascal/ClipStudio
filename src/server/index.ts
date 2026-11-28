@@ -11,6 +11,7 @@ import { jobQueue } from "./jobs/queue";
 import { jobScheduler } from "./jobs/scheduler";
 import { requireApiAuth } from "./middleware/auth";
 import { sendError, sendOk } from "./middleware/validate";
+import { createAcademyRouter, createPublicPitchRouter } from "./modules/academy/routes";
 import { createAffiliatesRouter } from "./modules/affiliates/routes";
 import {
   createPublicRedirectRouter,
@@ -88,6 +89,7 @@ export function createApp(): express.Express {
   app.use("/lm", createPublicLeadMagnetRouter());
   app.use("/ugc", createPublicUgcRouter());
   app.use("/mediakit", createPublicMediaKitRouter());
+  app.use("/pitch", createPublicPitchRouter());
   app.use("/api/public", createPublicFunnelsApiRouter());
   app.use("/api/webhooks/dm-comment", createDmWebhookRouter());
   app.use("/api/webhooks", createWebhooksRouter());
@@ -111,6 +113,7 @@ export function createApp(): express.Express {
   app.use("/api/revenue", createRevenueRouter());
   app.use("/api/wizards", createWizardsRouter());
   app.use("/api/daemon", createDaemonRouter());
+  app.use("/api/academy", createAcademyRouter());
   app.use("/api/system", createSystemRouter());
 
   app.use("/api/{*splat}", (_req, res) => {
