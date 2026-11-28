@@ -18,3 +18,4 @@ export * from "./revenue";
 export * from "./apexIntel";
 export * from "./apexQuantFleet";
 export * from "./studioAcademyPitch";
+export * from "./conversionApex";

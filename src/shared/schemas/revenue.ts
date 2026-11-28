@@ -135,6 +135,8 @@ export const simulateDmCommentSchema = z.object({
   authorHandle: z.string().trim().min(1).max(80).optional().default("@creator_fan"),
   platform: z.string().trim().min(1).max(60).optional().default("Instagram Reels"),
   clipId: z.string().trim().min(1).max(120).nullable().optional(),
+  geoCountry: z.string().trim().max(4).optional(),
+  deviceType: z.enum(["mobile", "desktop"]).optional(),
 });
 
 export const generateLeadMagnetSchema = z.object({
@@ -146,6 +148,8 @@ export const generateLeadMagnetSchema = z.object({
   attachToLandingPageId: z.string().trim().min(1).max(120).nullable().optional(),
   slug: revenueSlugSchema.optional(),
   ctaUrl: strictPublicUrlSchema.nullable().optional(),
+  headlineVariantB: z.string().trim().max(180).nullable().optional(),
+  ctaVariantB: z.string().trim().max(180).nullable().optional(),
 });
 
 export const runWatchdogSchema = z.object({

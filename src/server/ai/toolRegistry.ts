@@ -14,6 +14,7 @@ import { AFFILIATE_TOOL_DEFINITIONS } from "./tools/affiliateTools";
 import { APEX_INTEL_TOOL_DEFINITIONS } from "./tools/apexIntelTools";
 import { APEX_QUANT_FLEET_TOOL_DEFINITIONS } from "./tools/apexQuantFleetTools";
 import { BRAIN_TOOL_DEFINITIONS } from "./tools/brainTools";
+import { CONVERSION_APEX_TOOL_DEFINITIONS } from "./tools/conversionApexTools";
 import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
 import { EXPERIMENT_TOOL_DEFINITIONS } from "./tools/experimentTools";
 import { MEDIA_DISTRIBUTION_TOOL_DEFINITIONS } from "./tools/mediaDistributionTools";
@@ -38,6 +39,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...APEX_INTEL_TOOL_DEFINITIONS,
   ...APEX_QUANT_FLEET_TOOL_DEFINITIONS,
   ...STUDIO_ACADEMY_TOOL_DEFINITIONS,
+  ...CONVERSION_APEX_TOOL_DEFINITIONS,
   ...SYSTEM_TOOL_DEFINITIONS,
 };
 

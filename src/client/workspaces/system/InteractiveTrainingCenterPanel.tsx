@@ -50,7 +50,7 @@ export function InteractiveTrainingCenterPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-mono text-[10px] text-[#E1392B] font-bold">
-              AUTO-GROWING VISUAL TRAINING CENTER · ALL PHASES (V1–10B-STUDIO + ROADMAP)
+              AUTO-GROWING VISUAL TRAINING CENTER · ALL PHASES (V1–10C + ROADMAP)
             </div>
             <h3 className="font-display text-base font-bold">
               Mastery Progress: {catalog?.completedFeaturesCount ?? 0} / {catalog?.totalLiveFeaturesCount ?? UNIFIED_FEATURE_REGISTRY.filter((f) => f.status === "live").length} Live Features ({catalog?.masteryPct ?? 0}%)

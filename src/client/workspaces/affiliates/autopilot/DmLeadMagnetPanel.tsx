@@ -12,6 +12,7 @@ import {
 } from "../../../api/revenue";
 import { StudioSectionHeader } from "../../../components/chrome/StudioChrome";
 import { useUiStore } from "../../../stores/uiStore";
+import { DmVariantBanditPicker } from "./DmVariantBanditPicker";
 
 export function DmLeadMagnetPanel({ offers }: { offers: AffiliateOfferRecord[] }) {
   const { pushToast } = useUiStore();
@@ -28,6 +29,8 @@ export function DmLeadMagnetPanel({ offers }: { offers: AffiliateOfferRecord[] }
   const [offerId, setOfferId] = useState(offers[0]?.id || "");
   const [openingMsg, setOpeningMsg] = useState("Hey {handle}! Here is the exact creator stack");
   const [simComment, setSimComment] = useState("Drop the KIT link please!");
+  const [simGeo, setSimGeo] = useState("US");
+  const [simDevice, setSimDevice] = useState<"mobile" | "desktop">("mobile");
   const [simResult, setSimResult] = useState<DmSimulationResult | null>(null);
 
   const [lmTitle, setLmTitle] = useState("");
@@ -53,6 +56,7 @@ export function DmLeadMagnetPanel({ offers }: { offers: AffiliateOfferRecord[] }
   }
 
   return (
+    <div className="space-y-4">
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
       <section className="xl:col-span-6 p-4 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] space-y-3">
         <StudioSectionHeader
@@ -113,13 +117,29 @@ export function DmLeadMagnetPanel({ offers }: { offers: AffiliateOfferRecord[] }
           <div className="font-mono text-[10px] text-[#10B981] font-semibold">
             LIVE COMMENT SIMULATOR (LOGS ATTRIBUTION)
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               value={simComment}
               onChange={(e) => setSimComment(e.target.value)}
               placeholder='Simulate comment e.g. "Drop the KIT please!"'
-              className="flex-1 h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922]"
+              className="flex-1 min-w-[160px] h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922]"
             />
+            <input
+              aria-label="Simulator geo country"
+              value={simGeo}
+              onChange={(e) => setSimGeo(e.target.value.toUpperCase())}
+              maxLength={2}
+              className="w-12 h-8 px-2 font-mono uppercase rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922]"
+            />
+            <select
+              aria-label="Simulator device type"
+              value={simDevice}
+              onChange={(e) => setSimDevice(e.target.value as "mobile" | "desktop")}
+              className="h-8 px-2 font-mono rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922]"
+            >
+              <option value="mobile">mobile</option>
+              <option value="desktop">desktop</option>
+            </select>
             <button
               type="button"
               disabled={simDm.isPending}
@@ -128,6 +148,8 @@ export function DmLeadMagnetPanel({ offers }: { offers: AffiliateOfferRecord[] }
                   commentText: simComment,
                   authorHandle: "@viewer_demo",
                   platform: "Instagram Reels",
+                  geoCountry: simGeo,
+                  deviceType: simDevice,
                 });
                 setSimResult(res);
                 pushToast({
@@ -145,7 +167,10 @@ export function DmLeadMagnetPanel({ offers }: { offers: AffiliateOfferRecord[] }
           {simResult?.matched && (
             <div className="p-2 rounded-xs bg-white dark:bg-[#151922] border border-[#10B981]/40 font-mono text-[11px] space-y-1">
               <div className="text-[#10B981]">DM SENT: {simResult.personalizedDmReply}</div>
-              <div className="text-slate-500">Event: {simResult.attributionEventId}</div>
+              <div className="text-slate-500">
+                Event: {simResult.attributionEventId}
+                {simResult.selectedVariant ? ` · Variant: ${simResult.selectedVariant.label} (${simResult.contextKey})` : ""}
+              </div>
             </div>
           )}
         </div>
@@ -259,6 +284,8 @@ export function DmLeadMagnetPanel({ offers }: { offers: AffiliateOfferRecord[] }
           ))}
         </div>
       </section>
+    </div>
+    <DmVariantBanditPicker triggers={triggers} magnets={magnets} />
     </div>
   );
 }

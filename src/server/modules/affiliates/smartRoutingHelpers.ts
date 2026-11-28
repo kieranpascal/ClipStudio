@@ -226,9 +226,24 @@ export function resolveCloakedRedirect(
     typeof query.variant === "string" && query.variant.trim()
       ? query.variant.trim().slice(0, 40)
       : armVariantLabel || "default";
+  const dmVariantId =
+    typeof query.dmv === "string" && query.dmv.trim()
+      ? query.dmv.trim().slice(0, 60)
+      : variant.startsWith("dmv_")
+        ? variant
+        : null;
+  const lmSlug =
+    typeof query.lm_slug === "string" && query.lm_slug.trim()
+      ? normalizeSlug(query.lm_slug)
+      : null;
 
   const clickId = crypto.randomUUID();
-  const subid = buildSubId(link.subIdTemplate, clipId, platform, variant);
+  const subid = buildSubId(
+    link.subIdTemplate,
+    clipId,
+    platform,
+    dmVariantId ? dmVariantId : variant
+  );
   const redirectUrl = appendSubIdParams(safeDestination, {
     subid,
     clickId,
@@ -258,6 +273,8 @@ export function resolveCloakedRedirect(
         clickId,
         slug: cleanSlug,
         variant,
+        dmVariantId,
+        lmSlug,
         geoCountry,
         deviceType,
         contextKey,

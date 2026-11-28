@@ -133,6 +133,8 @@ export const couponAttributionSchema = z.object({
   externalTxId: z.string().trim().max(120).optional(),
   isRecurring: z.boolean().optional().default(false),
   notes: z.string().trim().max(300).optional(),
+  subscriberId: z.string().trim().max(120).optional(),
+  subscriberEmail: z.string().trim().email().optional(),
 });
 
 export const csvAttributionImportSchema = z.object({
@@ -164,6 +166,10 @@ export const postbackPayloadSchema = z.object({
   transaction_id: z.string().trim().max(160).optional(),
   tx_id: z.string().trim().max(160).optional(),
   platform: z.string().trim().max(60).optional(),
+  subscriberId: z.string().trim().max(120).optional(),
+  subscriber_id: z.string().trim().max(120).optional(),
+  subscriberEmail: z.string().trim().email().optional(),
+  subscriber_email: z.string().trim().email().optional(),
 });
 
 export const testPostbackSchema = z.object({
@@ -177,4 +183,6 @@ export const testPostbackSchema = z.object({
   offerId: z.string().trim().max(120).optional(),
   clipId: z.string().trim().max(120).optional(),
   externalTxId: z.string().trim().max(160).optional(),
+  subscriberId: z.string().trim().max(120).optional(),
+  subscriberEmail: z.string().trim().email().optional(),
 });

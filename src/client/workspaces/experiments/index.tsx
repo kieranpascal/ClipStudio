@@ -10,6 +10,7 @@ import { ReadyWinnersBanner } from "../../components/chrome/ReadyWinnersBanner";
 import { useUiStore } from "../../stores/uiStore";
 import { ActiveTestsSubView } from "./ActiveTestsSubView";
 import { AttributionSankeySubView } from "./AttributionSankeySubView";
+import { ConversionDiagnosticsStrip } from "./ConversionDiagnosticsStrip";
 import { ConversionHeatmapSubView } from "./ConversionHeatmapSubView";
 import { SponsorHealthSubView } from "./SponsorHealthSubView";
 import { VelocityForecastSubView } from "./VelocityForecastSubView";
@@ -150,11 +151,14 @@ export function ExperimentsWorkspace() {
         ) : (
           <>
             {subView === "tests" && (
-              <ActiveTestsSubView
-                experiments={experiments}
-                scopeFilter={scopeFilter}
-                onScopeFilterChange={setScopeFilter}
-              />
+              <>
+                <ConversionDiagnosticsStrip />
+                <ActiveTestsSubView
+                  experiments={experiments}
+                  scopeFilter={scopeFilter}
+                  onScopeFilterChange={setScopeFilter}
+                />
+              </>
             )}
             {subView === "sankey" && <AttributionSankeySubView mode={dataMode} days={days} />}
             {subView === "velocity" && <VelocityForecastSubView mode={dataMode} days={days} />}

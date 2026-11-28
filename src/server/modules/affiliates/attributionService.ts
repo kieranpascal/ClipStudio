@@ -6,6 +6,7 @@ import { affiliateOffers, attributionEvents } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
 import { getDecryptedVaultSecret } from "../auth/service";
 import { recordConversionForArm } from "../experiments/routingService";
+import { handlePostConversionHooks } from "../funnels/postConversionHookService";
 
 function mapEventRow(row: typeof attributionEvents.$inferSelect): AttributionEventRecord {
   return {
@@ -235,6 +236,20 @@ export function processS2sPostback(input: {
     );
   }
 
+  handlePostConversionHooks({
+    normalizedType,
+    offerId,
+    attributionEventId: id,
+    amountUsd: Number(signedAmount.toFixed(2)),
+    platform: (p.platform ? String(p.platform) : matchedClick?.platform) || input.network,
+    subid: subid || matchedClick?.subIdRaw,
+    matchedClickMeta: (matchedClick?.metadataJson || null) as Record<string, unknown> | null,
+    subscriberId: p.subscriberId || p.subscriber_id ? String(p.subscriberId || p.subscriber_id) : null,
+    subscriberEmail:
+      p.subscriberEmail || p.subscriber_email ? String(p.subscriberEmail || p.subscriber_email) : null,
+    actor: "scheduler",
+  });
+
   writeAuditLog({
     actor: "scheduler",
     action: "s2s_postback_attributed",
@@ -306,6 +321,8 @@ export function recordCouponAttribution(
     externalTxId?: string;
     isRecurring?: boolean;
     notes?: string;
+    subscriberId?: string;
+    subscriberEmail?: string;
   },
   actorUserId?: string
 ): { duplicate: boolean; event: AttributionEventRecord } {
@@ -362,6 +379,18 @@ export function recordCouponAttribution(
     entityId: id,
     status: "executed",
     details: { couponCode: input.couponCode, amountUsd: input.amountUsd, userId: actorUserId ?? null },
+  });
+
+  handlePostConversionHooks({
+    normalizedType: "coupon_redeem",
+    offerId: offer.id,
+    attributionEventId: id,
+    amountUsd: Number(input.amountUsd.toFixed(2)),
+    platform: input.platform || "Direct",
+    subscriberId: input.subscriberId ?? null,
+    subscriberEmail: input.subscriberEmail ?? null,
+    actor: "user",
+    userId: actorUserId,
   });
 
   return {

@@ -198,6 +198,8 @@ export function useSimulateDmCommentMutation() {
       authorHandle?: string;
       platform?: string;
       clipId?: string | null;
+      geoCountry?: string;
+      deviceType?: "mobile" | "desktop";
     }) =>
       apiFetch<DmSimulationResult>("/api/revenue/dm-triggers/simulate", {
         method: "POST",

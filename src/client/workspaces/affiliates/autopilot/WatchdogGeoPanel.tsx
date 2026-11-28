@@ -1,15 +1,18 @@
-import { Globe, ShieldAlert, ShieldCheck, Wrench } from "lucide-react";
+import { Globe, ShieldAlert, ShieldCheck, Wand2, Wrench } from "lucide-react";
 import { useState } from "react";
 import type { AffiliateOfferRecord } from "../../../../shared/types";
 import { useCloakedLinksQuery, useUpdateCloakedLinkMutation } from "../../../api/affiliates";
+import { useAutoHealWatchdogMutation } from "../../../api/conversionApex";
 import { useRunWatchdogMutation, useWatchdogStatusQuery } from "../../../api/revenue";
 import { StudioSectionHeader } from "../../../components/chrome/StudioChrome";
 import { useUiStore } from "../../../stores/uiStore";
+import { WatchdogProbeAutoHealBar } from "./WatchdogProbeAutoHealBar";
 
 export function WatchdogGeoPanel({ offers }: { offers: AffiliateOfferRecord[] }) {
   const { pushToast } = useUiStore();
   const watchdogQuery = useWatchdogStatusQuery();
   const runWatchdog = useRunWatchdogMutation();
+  const autoHeal = useAutoHealWatchdogMutation();
   const linksQuery = useCloakedLinksQuery();
   const updateLink = useUpdateCloakedLinkMutation();
 
@@ -55,6 +58,8 @@ export function WatchdogGeoPanel({ offers }: { offers: AffiliateOfferRecord[] })
   }
 
   return (
+    <div className="space-y-4">
+    <WatchdogProbeAutoHealBar />
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
       <section className="xl:col-span-6 p-4 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] space-y-3">
         <StudioSectionHeader
@@ -105,6 +110,27 @@ export function WatchdogGeoPanel({ offers }: { offers: AffiliateOfferRecord[] })
                   <div className="font-mono text-[10px] text-[#10B981]">
                     AUTO-FAILOVER: {a.autoActionTaken}
                   </div>
+                )}
+                {a.entityType !== "ugc_pack" && (
+                  <button
+                    type="button"
+                    disabled={autoHeal.isPending}
+                    onClick={async () => {
+                      const res = await autoHeal.mutateAsync({
+                        entityId: a.entityId,
+                        entityType: a.entityType as "cloaked_link" | "clipping_bounty" | "affiliate_offer",
+                      });
+                      pushToast({
+                        title: "1-Click Auto-Heal Applied",
+                        detail: res.summary,
+                        tone: "emerald",
+                      });
+                    }}
+                    className="h-6 px-2.5 rounded-xs bg-[#E1392B] text-white text-[10px] font-bold inline-flex items-center gap-1"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>1-Click Auto-Heal</span>
+                  </button>
                 )}
               </div>
             ))}
@@ -202,6 +228,7 @@ export function WatchdogGeoPanel({ offers }: { offers: AffiliateOfferRecord[] })
           )}
         </div>
       </section>
+    </div>
     </div>
   );
 }

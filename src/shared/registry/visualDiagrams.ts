@@ -88,6 +88,27 @@ const DIAGRAM_META: Record<
     nodes: ["Unified Feature Registry", "SQLite Step Mastery", "Live /pitch + SelfMem Feed"],
     kpi: "Auto-Expands With Every Phase & AI Rule",
   },
+  dm_bandit_lm: {
+    badge: "10C · DM & /LM BANDITS",
+    title: "Comment-to-DM Multi-Variant & /lm Split-Test Bandits",
+    accent: "#38BDF8",
+    nodes: ["Platform×Geo×Device", "Beta(a,b) DM Script", "/lm -> /go Attribution Lift"],
+    kpi: "Contextual DM Reply Routing + Split-Test Lift",
+  },
+  watchdog_autoheal: {
+    badge: "10C · WATCHDOG AUTO-HEAL",
+    title: "SSRF-Guarded Destination Probe & 1-Click Auto-Heal",
+    accent: "#E1392B",
+    nodes: ["Strict Public URL Probe", "watchdog_probe_logs", "Highest-EPC Fallback Switch"],
+    kpi: "Zero Revenue Leaks · ASK-Gated Autonomous Heal",
+  },
+  upsell_funnel_diag: {
+    badge: "10C · UPSELL & DIAGNOSTICS",
+    title: "Post-Purchase Upsell Ladder & 7-Stage Funnel Audit",
+    accent: "#10B981",
+    nodes: ["S2S / Coupon Conversion", "Upsell + Day-4 Downsell", "7-Stage Drop-Off Fixes"],
+    kpi: "Closed-Loop Upsell Recovery + Actionable Fix Buttons",
+  },
 };
 
 export function renderVisualDiagramSvg(key: VisualDiagramKey): string {

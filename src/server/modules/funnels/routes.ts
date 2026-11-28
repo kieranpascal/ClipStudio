@@ -7,12 +7,14 @@ import {
   createOfferLadderSchema,
   evaluateOfferLadderSchema,
   sendTestDripSchema,
+  triggerOfferLadderUpsellSchema,
   updateEmailSequenceSchema,
   updateEmailSettingsSchema,
   updateLandingPageSchema,
   updateOfferLadderSchema,
   upsertEmailStepSchema,
 } from "../../../shared/schemas";
+import { computeConversionFunnelDiagnostics } from "./conversionDiagnosticsService";
 import {
   createOfferLadder,
   deleteOfferLadder,
@@ -20,6 +22,10 @@ import {
   listOfferLadders,
   updateOfferLadder,
 } from "./offerLadderService";
+import {
+  listUpsellTriggerEvents,
+  triggerUpsellForConversionSync,
+} from "./offerLadderUpsellService";
 import { jobQueue } from "../../jobs/queue";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import {
@@ -242,9 +248,19 @@ export function createFunnelsRouter(): Router {
     }
   });
 
-  // Offer Ladder & Automatic Day-4 Downsell Pivot Sequencer
+  // Offer Ladder & Automatic Day-4 Downsell + Post-Purchase Upsell Engine
   router.get("/offer-ladders", (_req, res) => {
     sendOk(res, { ladders: listOfferLadders() });
+  });
+
+  router.get("/offer-ladders/events", (req, res) => {
+    const ladderId = typeof req.query.ladderId === "string" ? req.query.ladderId : undefined;
+    const limit = Math.min(100, Math.max(10, Number(req.query.limit) || 50));
+    sendOk(res, { events: listUpsellTriggerEvents(ladderId, limit) });
+  });
+
+  router.get("/conversion-diagnostics", (_req, res) => {
+    sendOk(res, computeConversionFunnelDiagnostics());
   });
 
   router.post("/offer-ladders", validateBody(createOfferLadderSchema), (req, res) => {
@@ -297,6 +313,40 @@ export function createFunnelsRouter(): Router {
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Offer ladder evaluation failed";
         sendError(res, msg.includes("NOT_FOUND") ? 404 : 400, "OFFER_LADDER_EVALUATE_FAILED", msg);
+      }
+    }
+  );
+
+  router.post(
+    "/offer-ladders/:id/trigger-upsell",
+    validateParams(idParamSchema),
+    validateBody(triggerOfferLadderUpsellSchema),
+    (req, res) => {
+      try {
+        const baseUrl = `${req.protocol}://${req.get("host") || "localhost:3000"}`;
+        const result = triggerUpsellForConversionSync({
+          ladderId: String(req.params.id),
+          subscriberId: req.body.subscriberId,
+          subscriberEmail: req.body.subscriberEmail,
+          liveSend: req.body.liveSend,
+          approvedGateId: req.body.approvedGateId,
+          baseUrl,
+          actor: "user",
+          userId: req.auth?.user.id,
+        });
+        if (result.status === "skipped") {
+          sendError(
+            res,
+            404,
+            "UPSELL_NOT_CONFIGURED",
+            "Offer ladder not found or upsellOfferId is not configured"
+          );
+          return;
+        }
+        sendOk(res, result, result.status === "awaiting_approval" ? 202 : 201);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Upsell trigger failed";
+        sendError(res, 400, "OFFER_LADDER_UPSELL_FAILED", msg);
       }
     }
   );

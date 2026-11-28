@@ -170,6 +170,14 @@ export interface DmSimulationResult {
   personalizedDmReply: string | null;
   followupDmReply: string | null;
   attributionEventId: string | null;
+  selectedVariant?: {
+    id: string;
+    label: string;
+    exposures: number;
+    conversions: number;
+  } | null;
+  contextKey?: string | null;
+  fallbackState?: "active_slice" | "blended_prior" | "global_fallback" | null;
 }
 
 export type LeadMagnetFormat = "cheat_sheet" | "checklist" | "blueprint_7d";
@@ -193,6 +201,10 @@ export interface LeadMagnetRecord {
   ctaUrl: string | null;
   disclosureText: string;
   viewsCount: number;
+  experimentId?: string | null;
+  headlineVariantB?: string | null;
+  ctaVariantB?: string | null;
+  ctaClicksCount?: number;
   active: boolean;
   createdAt: string;
   updatedAt: string;

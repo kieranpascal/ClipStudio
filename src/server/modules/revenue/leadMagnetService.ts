@@ -36,6 +36,10 @@ function mapMagnetRow(row: typeof leadMagnets.$inferSelect): LeadMagnetRecord {
     ctaUrl: row.ctaUrl,
     disclosureText: row.disclosureText,
     viewsCount: row.viewsCount,
+    experimentId: row.experimentId ?? null,
+    headlineVariantB: row.headlineVariantB ?? null,
+    ctaVariantB: row.ctaVariantB ?? null,
+    ctaClicksCount: row.ctaClicksCount ?? 0,
     active: row.active,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -186,6 +190,8 @@ export async function generateLeadMagnet(
     attachToLandingPageId?: string | null;
     slug?: string;
     ctaUrl?: string | null;
+    headlineVariantB?: string | null;
+    ctaVariantB?: string | null;
   },
   actor: AuditActor = "user",
   userId?: string
@@ -295,6 +301,9 @@ export async function generateLeadMagnet(
       disclosureText:
         "We may earn a partner commission if you sign up via links in this resource (#ad).",
       viewsCount: 0,
+      headlineVariantB: input.headlineVariantB?.trim() || null,
+      ctaVariantB: input.ctaVariantB?.trim() || null,
+      ctaClicksCount: 0,
       active: true,
       createdAt: now,
       updatedAt: now,

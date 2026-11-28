@@ -7,20 +7,6 @@ import {
 
 const PLANNED_SEEDS: FeatureSeed[] = [
   {
-    id: "plan-10c-01",
-    title: "Planned · Multi-Channel Ad Spend & Paid Spark Sync",
-    workspace: "experiments",
-    workspaceLabel: "06 · Split-Test & ROI Lab",
-    subView: "Clip & Trial Reel A/B",
-    category: "Phase 10C Planned",
-    engine: "Planned Phase 10C",
-    phaseAdded: "Phase-10C",
-    status: "planned",
-    visualDiagramKey: "experiments_bandits",
-    summary: "Planned Phase 10C connector syncing TikTok Spark Ads & Meta whitelisted spend against real S2S LTV ROAS.",
-    monetizationAngle: "Automates paid boosting ONLY on organic clips beating target MER.",
-  },
-  {
     id: "plan-10d-01",
     title: "Planned · Creator CRM & Automated Payout Reconciliation",
     workspace: "affiliates",
@@ -125,10 +111,10 @@ export const ROADMAP_PHASES: RoadmapPhaseEntry[] = [
   },
   {
     phase: "Phase-10C",
-    title: "Phase 10C · Paid Spark Ads Sync & Creative Spend ROAS",
-    status: "planned",
-    focus: "Sync whitelisted UGC/Spark ad spend directly with S2S LTV & Contextual Bandit winners.",
-    keyDeliverables: ["Spark/Meta ad spend bridge", "Auto-boost ROAS guardrails"],
+    title: "Phase 10C · APEX 3 — Conversion Machines, Comment-to-DM, Watchdog & Bandits",
+    status: "completed",
+    focus: "Comment-to-DM & /lm Contextual Bandits, SSRF-guarded Watchdog Probe + 1-Click Auto-Heal, Full Post-Purchase Upsell + Downsell Ladders, and 7-Stage Conversion Diagnostics.",
+    keyDeliverables: ["dmVariantBandit + leadMagnetBandit", "Watchdog SSRF Probe + Auto-Heal", "Upsell Ladders + Funnel Diagnostics"],
   },
   {
     phase: "Phase-10D",

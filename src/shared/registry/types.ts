@@ -25,7 +25,10 @@ export type VisualDiagramKey =
   | "publish_cascade"
   | "brain_selfmem"
   | "system_security"
-  | "pitch_academy";
+  | "pitch_academy"
+  | "dm_bandit_lm"
+  | "watchdog_autoheal"
+  | "upsell_funnel_diag";
 
 export interface FeatureUseCase {
   scenarioTitle: string;

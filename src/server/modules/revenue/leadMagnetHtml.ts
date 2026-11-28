@@ -30,10 +30,26 @@ export function renderLeadMagnetMarkdown(magnet: LeadMagnetRecord): string {
   return lines.join("\n");
 }
 
-export function renderLeadMagnetHtml(magnet: LeadMagnetRecord): string {
+export function renderLeadMagnetHtml(
+  magnet: LeadMagnetRecord,
+  activeVariant?: {
+    variantKey: "A" | "B";
+    headline: string;
+    ctaHeadline: string;
+    platform?: string;
+  }
+): string {
   const cleanSlug = normalizeSlug(magnet.slug);
   const safeHref = resolveSafeCtaHref(magnet.ctaUrl);
   const formatBadge = magnet.format.replace(/_/g, " ").toUpperCase();
+  const variantKey = activeVariant?.variantKey ?? "A";
+  const displayTitle = activeVariant?.headline || magnet.title;
+  const displayCtaHeadline = activeVariant?.ctaHeadline || magnet.ctaHeadline;
+  const platformParam = activeVariant?.platform || "web";
+  const trackedCtaHref =
+    safeHref !== "#"
+      ? `/lm/${escapeHtml(cleanSlug)}/cta?variant=${escapeHtml(variantKey)}&platform=${encodeURIComponent(platformParam)}`
+      : "#";
 
   const sectionsHtml = magnet.sections
     .map(
@@ -86,23 +102,23 @@ export function renderLeadMagnetHtml(magnet: LeadMagnetRecord): string {
 <body>
   <main class="wrap">
     <div class="top">
-      <div class="badge">/lm/${escapeHtml(cleanSlug)} · ${escapeHtml(formatBadge)} · ${escapeHtml(magnet.niche || "creator")}</div>
+      <div class="badge">/lm/${escapeHtml(cleanSlug)} · ${escapeHtml(formatBadge)} · ${escapeHtml(magnet.niche || "creator")} · VAR ${escapeHtml(variantKey)}</div>
       <div class="actions">
         <button type="button" class="btn-ghost" onclick="window.print()">Print / Save PDF</button>
         <a class="btn-ghost" href="/lm/${escapeHtml(cleanSlug)}?format=md">Download .MD</a>
       </div>
     </div>
-    <h1>${escapeHtml(magnet.title)}</h1>
+    <h1>${escapeHtml(displayTitle)}</h1>
     <p class="summary">${escapeHtml(magnet.summary)}</p>
     ${sectionsHtml}
     ${
-      safeHref !== "#"
+      trackedCtaHref !== "#"
         ? `<div class="cta">
             <div>
               <div style="font-family:monospace;font-size:10px;color:#10B981;text-transform:uppercase;">Recommended Next Step</div>
-              <div style="font-weight:700;font-size:15px;margin-top:2px;">${escapeHtml(magnet.ctaHeadline)}</div>
+              <div style="font-weight:700;font-size:15px;margin-top:2px;">${escapeHtml(displayCtaHeadline)}</div>
             </div>
-            <a class="cta-btn" href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">Open Recommended Resource →</a>
+            <a class="cta-btn" href="${escapeHtml(trackedCtaHref)}" target="_blank" rel="noopener noreferrer">Open Recommended Resource →</a>
           </div>`
         : ""
     }

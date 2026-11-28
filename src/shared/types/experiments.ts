@@ -41,7 +41,11 @@ export type AttributionEventType =
   | "conversion_clawback"
   | "coupon_redeem"
   | "bounty_payout"
-  | "commerce_tag_click";
+  | "commerce_tag_click"
+  | "dm_trigger_matched"
+  | "lm_view"
+  | "lm_cta_click"
+  | "upsell_triggered";
 
 export interface ExperimentRecord {
   id: string;

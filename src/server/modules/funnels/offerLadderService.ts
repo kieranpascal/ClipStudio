@@ -25,6 +25,7 @@ import {
   mapLadderRow,
   updateOfferLadder,
 } from "./offerLadderCrud";
+import { recordUpsellTriggerEvent } from "./offerLadderUpsellService";
 
 export { createOfferLadder, deleteOfferLadder, listOfferLadders, updateOfferLadder };
 
@@ -253,6 +254,14 @@ export async function evaluateOfferLadder(
     await processSingleEmailDelivery(deliveryId, {
       baseUrl: opts?.baseUrl || "http://localhost:3000",
       forceSandbox,
+    });
+    recordUpsellTriggerEvent({
+      ladderId: ladder.id,
+      subscriberId: sub.id,
+      triggerEventType: "no_click_downsell",
+      routedOfferId: ladder.downsellOfferId,
+      deliveryId,
+      status: forceSandbox ? "sandbox_rendered" : "sent",
     });
     queuedDeliveryIds.push(deliveryId);
   }

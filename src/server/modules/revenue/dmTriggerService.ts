@@ -17,6 +17,7 @@ import {
 import { normalizeSlug } from "../affiliates/urlSafety";
 import { writeAuditLog } from "../auth/audit";
 import { getDecryptedVaultSecret } from "../auth/service";
+import { selectDmVariantWithContextualBandit } from "./dmVariantBanditService";
 
 function mapTriggerRow(row: typeof dmTriggers.$inferSelect): DmTriggerRecord {
   return {
@@ -208,6 +209,8 @@ export function matchIncomingComment(
     authorHandle?: string;
     platform?: string;
     clipId?: string | null;
+    geoCountry?: string;
+    deviceType?: "mobile" | "desktop";
     source?: "simulator" | "webhook";
   },
   userId?: string
@@ -236,6 +239,9 @@ export function matchIncomingComment(
       personalizedDmReply: null,
       followupDmReply: null,
       attributionEventId: null,
+      selectedVariant: null,
+      contextKey: null,
+      fallbackState: null,
     };
   }
 
@@ -249,19 +255,32 @@ export function matchIncomingComment(
     ? db.select().from(cloakedLinks).where(eq(cloakedLinks.defaultOfferId, offer.id)).get()
     : db.select().from(cloakedLinks).get();
 
+  const pickedVariant = selectDmVariantWithContextualBandit(matchedRow.id, {
+    platform: input.platform || "Instagram Reels",
+    geoCountry: input.geoCountry,
+    deviceType: input.deviceType,
+  });
+
   const clipParam = input.clipId || matchedRow.clipId || "direct";
   const platParam = (input.platform || "Instagram").replace(/\s+/g, "").toLowerCase();
-  const variantParam = `dm_${matchedRow.keyword.toLowerCase()}`;
+  const variantParam = pickedVariant
+    ? pickedVariant.variant.id
+    : `dm_${matchedRow.keyword.toLowerCase()}`;
 
-  const baseRoute = lp
+  const defaultBaseRoute = lp
     ? `/lp/${normalizeSlug(lp.slug)}`
     : go
       ? `/go/${normalizeSlug(go.slug)}`
       : "/lp/starter";
-  const trackedUrl = `${baseRoute}?clip_id=${encodeURIComponent(clipParam)}&platform=${encodeURIComponent(platParam)}&variant=${encodeURIComponent(variantParam)}`;
+  const baseRoute = pickedVariant?.variant.ctaPath || defaultBaseRoute;
+  const sep = baseRoute.includes("?") ? "&" : "?";
+  const trackedUrl = `${baseRoute}${sep}clip_id=${encodeURIComponent(clipParam)}&platform=${encodeURIComponent(platParam)}&variant=${encodeURIComponent(variantParam)}${pickedVariant ? `&dmv=${encodeURIComponent(pickedVariant.variant.id)}` : ""}`;
 
   const handle = input.authorHandle?.trim() || "@creator_fan";
-  const personalizedDmReply = `${matchedRow.dmOpeningMessage.replace(/\{handle\}/gi, handle)} → ${trackedUrl} (#ad)`;
+  const messageTemplate = pickedVariant
+    ? pickedVariant.variant.dmMessageBody
+    : matchedRow.dmOpeningMessage;
+  const personalizedDmReply = `${messageTemplate.replace(/\{handle\}/gi, handle)} → ${trackedUrl} (#ad)`;
   const followupDmReply = matchedRow.dmFollowupMessage
     ? `${matchedRow.dmFollowupMessage.replace(/\{handle\}/gi, handle)} (${trackedUrl})`
     : null;
@@ -284,8 +303,8 @@ export function matchIncomingComment(
       offerId: matchedRow.linkedOfferId ?? null,
       linkId: go?.id ?? null,
       lpId: matchedRow.linkedLandingPageId ?? null,
-      experimentId: null,
-      armId: null,
+      experimentId: pickedVariant ? `exp_dm_${matchedRow.id}` : null,
+      armId: pickedVariant?.variant.id ?? null,
       subscriberId: null,
       platform: input.platform || "Instagram Reels",
       subIdRaw: `${clipParam}_${platParam}_${variantParam}`,
@@ -295,6 +314,10 @@ export function matchIncomingComment(
       metadataJson: {
         triggerId: matchedRow.id,
         keyword: matchedRow.keyword,
+        variantId: pickedVariant?.variant.id ?? null,
+        variantLabel: pickedVariant?.variant.label ?? null,
+        contextKey: pickedVariant?.contextKey ?? null,
+        fallbackState: pickedVariant?.fallbackState ?? null,
         authorHandle: handle,
         source: input.source || "simulator",
         trackedUrl,
@@ -311,6 +334,8 @@ export function matchIncomingComment(
     status: "executed",
     details: {
       keyword: matchedRow.keyword,
+      variantId: pickedVariant?.variant.id ?? null,
+      contextKey: pickedVariant?.contextKey ?? null,
       attributionEventId: eventId,
       trackedUrl,
       userId: userId ?? null,
@@ -325,6 +350,16 @@ export function matchIncomingComment(
     personalizedDmReply,
     followupDmReply,
     attributionEventId: eventId,
+    selectedVariant: pickedVariant
+      ? {
+          id: pickedVariant.variant.id,
+          label: pickedVariant.variant.label,
+          exposures: pickedVariant.variant.exposures,
+          conversions: pickedVariant.variant.conversions,
+        }
+      : null,
+    contextKey: pickedVariant?.contextKey ?? null,
+    fallbackState: pickedVariant?.fallbackState ?? null,
   };
 }
 

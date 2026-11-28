@@ -1,3 +1,4 @@
+import { CONVERSION_APEX_FEATURES } from "./conversionApexFeatures";
 import { CORE_WORKSPACE_FEATURES } from "./coreWorkspaceFeatures";
 import { QUANT_FLEET_FEATURES } from "./quantFleetFeatures";
 import { REVENUE_APEX_FEATURES } from "./revenueApexFeatures";
@@ -12,6 +13,7 @@ export const UNIFIED_FEATURE_REGISTRY: FeatureRegistryEntry[] = [
   ...CORE_WORKSPACE_FEATURES,
   ...REVENUE_APEX_FEATURES,
   ...QUANT_FLEET_FEATURES,
+  ...CONVERSION_APEX_FEATURES,
   ...PLANNED_ROADMAP_FEATURES,
 ];
 

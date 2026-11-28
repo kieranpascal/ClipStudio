@@ -140,7 +140,7 @@ export function assembleLivingPitchDeck(): LivingPitchDeckResponse {
     {
       slideKey: "04_workspaces",
       title: "9 Consolidated Workspaces — Zero Feature Loss",
-      subtitle: "61 V1 features + 8 V2 upgrades + Phases 9A–10B-Studio organized in Simple (5) & Pro (9) modes.",
+      subtitle: "61 V1 features + 8 V2 upgrades + Phases 9A–10C organized in Simple (5) & Pro (9) modes.",
       category: "Product Walkthrough",
       visualKey: "research_radar",
       bodyMarkdown:
@@ -261,17 +261,17 @@ export function assembleLivingPitchDeck(): LivingPitchDeckResponse {
     },
     {
       slideKey: "10_roadmap_growth",
-      title: "Completed Phases (1–10B-Studio) & Next-Up Growth Roadmap",
+      title: "Completed Phases (1–10C) & Next-Up Growth Roadmap",
       subtitle: `${regStats.completedPhasesCount} Phases Shipped · ${regStats.plannedPhasesCount} Planned Expansion Phases Ready.`,
       category: "Roadmap",
       visualKey: "pitch_academy",
       bodyMarkdown:
-        "Built in disciplined, verified phases. Phases 10C, 10D, 10E, and 9C are pre-registered in the Unified Feature Registry so this deck and Training Center auto-expand on every release.",
-      bullets: roadmapBullets.slice(0, 8),
+        "Built in disciplined, verified phases. Phases 10D, 10E, and 9C are pre-registered in the Unified Feature Registry so this deck and Training Center auto-expand on every release.",
+      bullets: roadmapBullets.slice(0, 9),
       metrics: [
         { label: "Completed Phases", value: String(regStats.completedPhasesCount), badge: "LIVE SQLITE DATA" },
         { label: "Planned Phases", value: String(regStats.plannedPhasesCount), badge: "FORECAST / TARGET" },
-        { label: "E2E Spec Gates", value: "10 Specs (01–10)", badge: "ARCHITECTURE" },
+        { label: "E2E Spec Gates", value: "11 Specs (01–11)", badge: "ARCHITECTURE" },
       ],
       presenterNotes: "Clearly distinguish shipped capabilities from planned next-phase milestones.",
       enabled: true,
@@ -284,8 +284,11 @@ export function assembleLivingPitchDeck(): LivingPitchDeckResponse {
       visualKey: "pitch_academy",
       bodyMarkdown:
         "Every new feature added to src/shared/registry/ and every SelfMem proven_winner rule automatically updates this appendix and the Visual Interactive Training Center.",
-      bullets: UNIFIED_FEATURE_REGISTRY.filter((f) => f.phaseAdded === "Phase-10B-Studio" || f.status === "planned")
-        .slice(0, 8)
+      bullets: UNIFIED_FEATURE_REGISTRY.filter(
+        (f) => f.phaseAdded === "Phase-10C" || f.phaseAdded === "Phase-10B-Studio" || f.status === "planned"
+      )
+        .sort((a, b) => (a.phaseAdded === "Phase-10C" ? -1 : b.phaseAdded === "Phase-10C" ? 1 : 0))
+        .slice(0, 10)
         .map((f) => `[${f.status.toUpperCase()} · ${f.phaseAdded}] ${f.title} (${f.workspaceLabel})`),
       metrics: [
         { label: "Live Features", value: String(regStats.liveCount), badge: "LIVE SQLITE DATA" },
