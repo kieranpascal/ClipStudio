@@ -1,5 +1,5 @@
-import { Lock } from "lucide-react";
-import { useEffect } from "react";
+import { Loader2, Lock } from "lucide-react";
+import { Suspense, lazy, useEffect } from "react";
 import { useAuthMe, useAuthStatus } from "./api/auth";
 import { CommandBar } from "./components/chrome/CommandBar";
 import { CopilotDrawer } from "./components/chrome/CopilotDrawer";
@@ -12,38 +12,59 @@ import { SettingsHotkeysModal } from "./components/modals/SettingsHotkeysModal";
 import { useAuthStore } from "./stores/authStore";
 import { useCopilotStore } from "./stores/copilotStore";
 import { useUiStore } from "./stores/uiStore";
-import { AffiliatesWorkspace } from "./workspaces/affiliates";
-import { BrainWorkspace } from "./workspaces/brain";
-import { DashboardWorkspace } from "./workspaces/dashboard";
-import { ExperimentsWorkspace } from "./workspaces/experiments";
-import { MediaLabWorkspace } from "./workspaces/media-lab";
-import { PublishWorkspace } from "./workspaces/publish";
-import { ResearchWorkspace } from "./workspaces/research";
-import { StudioWorkspace } from "./workspaces/studio";
-import { SystemWorkspace } from "./workspaces/system";
+
+const DashboardWorkspace = lazy(() =>
+  import("./workspaces/dashboard").then((m) => ({ default: m.DashboardWorkspace }))
+);
+const ResearchWorkspace = lazy(() =>
+  import("./workspaces/research").then((m) => ({ default: m.ResearchWorkspace }))
+);
+const StudioWorkspace = lazy(() =>
+  import("./workspaces/studio").then((m) => ({ default: m.StudioWorkspace }))
+);
+const MediaLabWorkspace = lazy(() =>
+  import("./workspaces/media-lab").then((m) => ({ default: m.MediaLabWorkspace }))
+);
+const AffiliatesWorkspace = lazy(() =>
+  import("./workspaces/affiliates").then((m) => ({ default: m.AffiliatesWorkspace }))
+);
+const ExperimentsWorkspace = lazy(() =>
+  import("./workspaces/experiments").then((m) => ({ default: m.ExperimentsWorkspace }))
+);
+const PublishWorkspace = lazy(() =>
+  import("./workspaces/publish").then((m) => ({ default: m.PublishWorkspace }))
+);
+const BrainWorkspace = lazy(() =>
+  import("./workspaces/brain").then((m) => ({ default: m.BrainWorkspace }))
+);
+const SystemWorkspace = lazy(() =>
+  import("./workspaces/system").then((m) => ({ default: m.SystemWorkspace }))
+);
+
+function WorkspaceFallback() {
+  return (
+    <div className="h-full min-h-[320px] flex items-center justify-center gap-2 text-xs font-mono text-slate-500">
+      <Loader2 className="w-4 h-4 animate-spin text-[#E1392B]" />
+      <span>Loading workspace module...</span>
+    </div>
+  );
+}
 
 function WorkspaceRouter() {
   const activeWorkspace = useUiStore((s) => s.activeWorkspace);
-  switch (activeWorkspace) {
-    case "dashboard":
-      return <DashboardWorkspace />;
-    case "research":
-      return <ResearchWorkspace />;
-    case "studio":
-      return <StudioWorkspace />;
-    case "media-lab":
-      return <MediaLabWorkspace />;
-    case "affiliates":
-      return <AffiliatesWorkspace />;
-    case "experiments":
-      return <ExperimentsWorkspace />;
-    case "publish":
-      return <PublishWorkspace />;
-    case "brain":
-      return <BrainWorkspace />;
-    case "system":
-      return <SystemWorkspace />;
-  }
+  return (
+    <Suspense fallback={<WorkspaceFallback />}>
+      {activeWorkspace === "dashboard" && <DashboardWorkspace />}
+      {activeWorkspace === "research" && <ResearchWorkspace />}
+      {activeWorkspace === "studio" && <StudioWorkspace />}
+      {activeWorkspace === "media-lab" && <MediaLabWorkspace />}
+      {activeWorkspace === "affiliates" && <AffiliatesWorkspace />}
+      {activeWorkspace === "experiments" && <ExperimentsWorkspace />}
+      {activeWorkspace === "publish" && <PublishWorkspace />}
+      {activeWorkspace === "brain" && <BrainWorkspace />}
+      {activeWorkspace === "system" && <SystemWorkspace />}
+    </Suspense>
+  );
 }
 
 export function App() {

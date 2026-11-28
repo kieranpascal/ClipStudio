@@ -18,6 +18,7 @@ export const workspaceConfigPutSchema = z.object({
 
 export const enqueueJobSchema = z.object({
   jobType: z.enum([
+    "video_render",
     "ffmpeg_render",
     "carousel_render",
     "tts_master",

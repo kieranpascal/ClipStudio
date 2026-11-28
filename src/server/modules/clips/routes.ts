@@ -1,72 +1,74 @@
-import { desc } from "drizzle-orm";
 import { Router } from "express";
-import type { ClipRecord } from "../../../shared/types";
-import { db } from "../../db/client";
-import { clips } from "../../db/schema";
-import { sendOk } from "../../middleware/validate";
+import { z } from "zod";
+import {
+  batchTemplateSchema,
+  createClipSchema,
+  updateClipSchema,
+} from "../../../shared/schemas";
+import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
+import {
+  applyBatchTemplateToClips,
+  createClipRecord,
+  deleteClipRecord,
+  getClipWithAssets,
+  listClips,
+  updateClipRecord,
+} from "./service";
 
-function mapClipRow(row: typeof clips.$inferSelect): ClipRecord {
-  return {
-    id: row.id,
-    contentFormat: row.contentFormat as ClipRecord["contentFormat"],
-    sourcePlatform: row.sourcePlatform,
-    sourceUrl: row.sourceUrl,
-    title: row.title,
-    gameCategory: row.gameCategory,
-    niche: row.niche,
-    streamerName: row.streamerName,
-    streamerHandle: row.streamerHandle,
-    views: row.views,
-    channelBaselineViews: row.channelBaselineViews,
-    outlierMultiplier: row.outlierMultiplier,
-    durationSec: row.durationSec,
-    duplicateCrossPosts: row.duplicateCrossPosts,
-    gameplayThumbnail: row.gameplayThumbnail,
-    facecamThumbnail: row.facecamThumbnail,
-    transcript: row.transcript,
-    isFaceless: row.isFaceless,
-    facelessStyle: row.facelessStyle,
-    qaStatus: row.qaStatus as ClipRecord["qaStatus"],
-    qaResult: row.qaResultJson ?? null,
-    clipHealth: row.clipHealthJson ?? null,
-    hookGrade: row.hookGradeJson ?? null,
-    layout: row.layoutJson ?? null,
-    captions: row.captionsJson ?? null,
-    carouselSlides: row.carouselSlidesJson ?? null,
-    sfxCues: row.sfxCuesJson ?? null,
-    brollCues: row.brollCuesJson ?? null,
-    hookVariants: row.hookVariantsJson ?? null,
-    localizations: row.localizationsJson ?? null,
-    activeLocale: row.activeLocale,
-    reviewNotes: row.reviewNotesJson ?? null,
-    seo: row.seoJson ?? null,
-    complianceFlags: row.complianceFlagsJson ?? null,
-    trialReelGroupId: row.trialReelGroupId,
-    assignedChannelId: row.assignedChannelId,
-    publishStatus: row.publishStatus as ClipRecord["publishStatus"],
-    scheduledFor: row.scheduledFor,
-    publishedAt: row.publishedAt,
-    publishedMetrics: row.publishedMetricsJson ?? null,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  };
-}
+const idParamSchema = z.object({ id: z.string().trim().min(1) });
 
 export function createClipsRouter(): Router {
   const router = Router();
 
-  router.get("/", (_req, res) => {
-    const rows = db
-      .select()
-      .from(clips)
-      .orderBy(desc(clips.updatedAt))
-      .all()
-      .map(mapClipRow);
+  router.get("/", (req, res) => {
+    const format = typeof req.query.format === "string" ? req.query.format : undefined;
+    const qaStatus = typeof req.query.qaStatus === "string" ? req.query.qaStatus : undefined;
+    const niche = typeof req.query.niche === "string" ? req.query.niche : undefined;
+    const search = typeof req.query.search === "string" ? req.query.search : undefined;
+    const rows = listClips({ format, qaStatus, niche, search });
+    sendOk(res, { clips: rows, total: rows.length });
+  });
 
-    sendOk(res, {
-      clips: rows,
-      total: rows.length,
-    });
+  router.get("/:id", validateParams(idParamSchema), (req, res) => {
+    const result = getClipWithAssets(String(req.params.id));
+    if (!result) {
+      sendError(res, 404, "NOT_FOUND", "Clip not found");
+      return;
+    }
+    sendOk(res, result);
+  });
+
+  router.post("/", validateBody(createClipSchema), (req, res) => {
+    const clip = createClipRecord(req.body, req.auth?.user.id);
+    sendOk(res, { clip }, 201);
+  });
+
+  router.post("/batch-template", validateBody(batchTemplateSchema), (req, res) => {
+    const result = applyBatchTemplateToClips(req.body);
+    sendOk(res, result);
+  });
+
+  router.patch(
+    "/:id",
+    validateParams(idParamSchema),
+    validateBody(updateClipSchema),
+    (req, res) => {
+      const updated = updateClipRecord(String(req.params.id), req.body);
+      if (!updated) {
+        sendError(res, 404, "NOT_FOUND", "Clip not found");
+        return;
+      }
+      sendOk(res, { clip: updated });
+    }
+  );
+
+  router.delete("/:id", validateParams(idParamSchema), (req, res) => {
+    const ok = deleteClipRecord(String(req.params.id));
+    if (!ok) {
+      sendError(res, 404, "NOT_FOUND", "Clip not found");
+      return;
+    }
+    sendOk(res, { deleted: true, id: String(req.params.id) });
   });
 
   return router;

@@ -192,6 +192,55 @@ export function resolveIntentTool(
     };
   }
 
+  if (/\b(trial reel|3-hook|3 hook|trial hooks)\b/.test(lower)) {
+    return {
+      toolName: "generate_trial_reel_hooks",
+      args: { ...(targetClipId ? { clipId: targetClipId } : {}) },
+    };
+  }
+
+  if (/\b(grade hook|hook grade|hook score|retention grade)\b/.test(lower)) {
+    return {
+      toolName: "grade_clip_hook",
+      args: { ...(targetClipId ? { clipId: targetClipId } : {}) },
+    };
+  }
+
+  if (/\b(compliance|pre-flight|preflight|content id|asa|ftc)\b/.test(lower)) {
+    return {
+      toolName: "run_compliance_preflight",
+      args: { ...(targetClipId ? { clipId: targetClipId } : {}) },
+    };
+  }
+
+  if (/\b(carousel|slideshow|4:5)\b/.test(lower)) {
+    return {
+      toolName: "generate_carousel_slides",
+      args: {
+        topic: screenContext.selectedEntityLabel || message.slice(0, 140),
+        niche: "tech-ai",
+      },
+    };
+  }
+
+  if (/\b(render mp4|ffmpeg render|export mp4|queue render)\b/.test(lower)) {
+    return {
+      toolName: "queue_ffmpeg_render",
+      args: {
+        ...(targetClipId ? { clipId: targetClipId } : {}),
+        aspectRatio: lower.includes("16:9") ? "16:9" : "9:16",
+        cloudPaid: lower.includes("cloud"),
+      },
+    };
+  }
+
+  if (/\b(long-form|long form|graduate|10m)\b/.test(lower)) {
+    return {
+      toolName: "graduate_to_long_form",
+      args: { ...(targetClipId ? { clipId: targetClipId } : {}), targetDurationMin: 12 },
+    };
+  }
+
   if (/\b(caption|seo|hashtag|disclosure|ftc|asa)\b/.test(lower)) {
     return {
       toolName: "draft_captions_and_seo",

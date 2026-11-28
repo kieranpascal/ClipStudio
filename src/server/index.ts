@@ -17,12 +17,16 @@ import { createBrainRouter } from "./modules/brain/routes";
 import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
+import { createLongFormRouter } from "./modules/longform/routes";
 import {
   registerResearchJobHandlers,
   syncCrawlerSchedule,
 } from "./modules/research/crawlerService";
 import { createResearchRouter } from "./modules/research/routes";
+import { createStudioRouter } from "./modules/studio/routes";
 import { createSystemRouter } from "./modules/system/routes";
+import { createVodRouter } from "./modules/vod/routes";
+import { registerRenderJobHandlers } from "./render/ffmpegRenderer";
 
 export function createApp(): express.Express {
   const app = express();
@@ -31,7 +35,7 @@ export function createApp(): express.Express {
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
-      version: "2.0.0-phase4",
+      version: "2.0.0-phase5",
       sqliteWalMode: isWalEnabled(),
       dbPath,
       timestamp: new Date().toISOString(),
@@ -41,6 +45,9 @@ export function createApp(): express.Express {
   app.use("/api", requireApiAuth);
   app.use("/api/auth", createAuthRouter());
   app.use("/api/clips", createClipsRouter());
+  app.use("/api/studio", createStudioRouter());
+  app.use("/api/vod", createVodRouter());
+  app.use("/api/longform", createLongFormRouter());
   app.use("/api/dashboard", createDashboardRouter());
   app.use("/api/brain", createBrainRouter());
   app.use("/api/research", createResearchRouter());
@@ -80,6 +87,7 @@ export async function startServer(): Promise<void> {
     };
   });
   registerResearchJobHandlers();
+  registerRenderJobHandlers();
   syncCrawlerSchedule();
   syncSchedulerWithBrainPolicy();
 

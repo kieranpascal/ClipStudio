@@ -12,6 +12,7 @@ import { writeAuditLog } from "../modules/auth/audit";
 import { BRAIN_TOOL_DEFINITIONS } from "./tools/brainTools";
 import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
 import { RESEARCH_TOOL_DEFINITIONS } from "./tools/researchTools";
+import { STUDIO_TOOL_DEFINITIONS } from "./tools/studioTools";
 import type { ToolDefinition, ToolInvocationContext } from "./tools/types";
 
 export type { ToolInvocationContext, ToolExecutionResult } from "./tools/types";
@@ -20,6 +21,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...CORE_TOOL_DEFINITIONS,
   ...BRAIN_TOOL_DEFINITIONS,
   ...RESEARCH_TOOL_DEFINITIONS,
+  ...STUDIO_TOOL_DEFINITIONS,
 };
 
 export function listToolSpecs(): ToolSpecSummary[] {
@@ -65,12 +67,13 @@ export async function invokeTool(
   }
 
   const args = parsed.data as Record<string, unknown>;
+  const effectiveGate = def.resolveGatePolicy ? def.resolveGatePolicy(args) : def.gatePolicy;
   const previewSummary = def.formatPreview(args);
 
   if (ctx.mode === "guide") {
     return {
       toolName: def.name,
-      gatePolicy: def.gatePolicy,
+      gatePolicy: effectiveGate,
       status: "preview_only",
       estCostUsd: def.estCostUsd,
       summary: `Guide preview: ${previewSummary}`,
@@ -79,7 +82,7 @@ export async function invokeTool(
   }
 
   // Hard server-side ASK gate enforcement: autonomous calls can NEVER bypass ASK.
-  if (def.gatePolicy === "ASK" && !ctx.approvedGateId) {
+  if (effectiveGate === "ASK" && !ctx.approvedGateId) {
     const now = new Date().toISOString();
     const gateId = `gate_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
 
@@ -144,7 +147,7 @@ export async function invokeTool(
       entityId: def.name,
       status: "executed",
       details: {
-        gatePolicy: def.gatePolicy,
+        gatePolicy: effectiveGate,
         approvedGateId: ctx.approvedGateId ?? null,
         estCostUsd: def.estCostUsd,
         summary: result.summary,
@@ -154,7 +157,7 @@ export async function invokeTool(
 
     return {
       toolName: def.name,
-      gatePolicy: def.gatePolicy,
+      gatePolicy: effectiveGate,
       status: "executed",
       estCostUsd: def.estCostUsd,
       summary: result.summary,
@@ -172,7 +175,7 @@ export async function invokeTool(
     });
     return {
       toolName: def.name,
-      gatePolicy: def.gatePolicy,
+      gatePolicy: effectiveGate,
       status: "failed",
       estCostUsd: def.estCostUsd,
       summary: message,

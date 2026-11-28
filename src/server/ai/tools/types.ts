@@ -21,6 +21,7 @@ export interface ToolDefinition<TArgs extends Record<string, unknown>> {
   category: ToolSpecSummary["category"];
   description: string;
   gatePolicy: ToolGatePolicy;
+  resolveGatePolicy?: (args: TArgs) => ToolGatePolicy;
   estCostUsd: number;
   inputSchema: ZodType<TArgs>;
   formatPreview: (args: TArgs) => string;

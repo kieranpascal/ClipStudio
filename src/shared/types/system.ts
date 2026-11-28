@@ -1,4 +1,5 @@
 export type JobType =
+  | "video_render"
   | "ffmpeg_render"
   | "carousel_render"
   | "tts_master"

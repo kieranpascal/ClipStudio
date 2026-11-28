@@ -1,6 +1,7 @@
 export * from "./common";
 export * from "./auth";
 export * from "./clips";
+export * from "./studio";
 export * from "./research";
 export * from "./affiliates";
 export * from "./experiments";
