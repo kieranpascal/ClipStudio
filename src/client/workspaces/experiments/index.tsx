@@ -1,5 +1,5 @@
 import { AlertTriangle, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useExperimentsQuery } from "../../api/experiments";
 import {
   StudioKpiStrip,
@@ -17,8 +17,19 @@ import { VelocityForecastSubView } from "./VelocityForecastSubView";
 type ExperimentsSubViewId = "tests" | "sankey" | "velocity" | "heatmap" | "sponsors";
 
 export function ExperimentsWorkspace() {
-  const { dataMode, setDataMode } = useUiStore();
+  const { activeSubView: storeSubView, dataMode, setDataMode } = useUiStore();
   const [subView, setSubView] = useState<ExperimentsSubViewId>("tests");
+  useEffect(() => {
+    if (
+      storeSubView === "tests" ||
+      storeSubView === "sankey" ||
+      storeSubView === "velocity" ||
+      storeSubView === "heatmap" ||
+      storeSubView === "sponsors"
+    ) {
+      setSubView(storeSubView);
+    }
+  }, [storeSubView]);
   const [scopeFilter, setScopeFilter] = useState<string>("all");
   const [days, setDays] = useState<number>(30);
 

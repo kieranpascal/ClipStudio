@@ -17,4 +17,7 @@ data/*.db-shm
 data/backups/
 data/exports/
 drizzle/
+playwright-report/
+test-results/
+blob-report/
 

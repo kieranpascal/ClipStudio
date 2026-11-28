@@ -100,10 +100,9 @@ export function useSeedDemoMutation() {
     mutationFn: () =>
       apiFetch<SeedDemoResponse>("/api/system/seed-demo", { method: "POST" }),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["dashboard"] });
-      void qc.invalidateQueries({ queryKey: ["clips"] });
-      void qc.invalidateQueries({ queryKey: ["brain"] });
-      void qc.invalidateQueries({ queryKey: ["system"] });
+      void qc.invalidateQueries({
+        predicate: (query) => query.queryKey[0] !== "auth",
+      });
     },
   });
 }

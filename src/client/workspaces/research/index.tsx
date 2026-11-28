@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CounterClipResult } from "../../../shared/types";
 import {
   useBuyingIntentInbox,
@@ -21,9 +21,22 @@ import { TrendsNewsSubView } from "./TrendsNewsSubView";
 type ResearchSubViewId = "commander" | "gaps" | "comments" | "trends" | "crawlers";
 
 export function ResearchWorkspace() {
+  const { activeSubView: storeSubView, setActiveWorkspace, setSelectedEntity, pushToast } =
+    useUiStore();
   const [subView, setSubView] = useState<ResearchSubViewId>("commander");
-  const { setActiveWorkspace, setSelectedEntity, pushToast } = useUiStore();
-  const { setSelectedClipId } = useStudioStore();
+  const { setSelectedClipId, setActiveSubView: setStudioSubView } = useStudioStore();
+
+  useEffect(() => {
+    if (
+      storeSubView === "commander" ||
+      storeSubView === "gaps" ||
+      storeSubView === "comments" ||
+      storeSubView === "trends" ||
+      storeSubView === "crawlers"
+    ) {
+      setSubView(storeSubView);
+    }
+  }, [storeSubView]);
 
   const signalsQuery = useResearchSignals(true);
   const inboxQuery = useBuyingIntentInbox(true);
@@ -42,6 +55,7 @@ export function ResearchWorkspace() {
 
   const handleClipCreated = (result: CounterClipResult) => {
     setSelectedClipId(result.clip.id);
+    setStudioSubView("cut-studio");
     setSelectedEntity({
       id: result.clip.id,
       type: "clip",
@@ -52,7 +66,7 @@ export function ResearchWorkspace() {
       detail: `Hook Mechanic: ${result.hookMechanic}`,
       tone: "emerald",
     });
-    setActiveWorkspace("studio");
+    setActiveWorkspace("studio", "cut-studio");
   };
 
   return (

@@ -128,6 +128,12 @@ export function App() {
   ]);
 
   useEffect(() => {
+    if (checked && !user) {
+      setAuthModalOpen(true);
+    }
+  }, [checked, user, setAuthModalOpen]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();

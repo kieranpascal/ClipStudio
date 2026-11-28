@@ -358,7 +358,7 @@ export function CommanderDeckSubView({ onClipCreated }: CommanderDeckSubViewProp
                 VELOCITY SCORE (X) VS EST. RPM USD (Y) — CLICK ANY POINT TO INSPECT
               </div>
               <div className="h-80 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <ScatterChart margin={{ top: 12, right: 16, bottom: 12, left: 0 }}>
                     <CartesianGrid stroke="#252C3B" strokeDasharray="3 3" opacity={0.35} />
                     <XAxis type="number" dataKey="velocity" name="Velocity" domain={[30, 100]} />

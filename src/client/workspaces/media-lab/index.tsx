@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useUiStore } from "../../stores/uiStore";
 import { useAiLabBudgetQuery, useVaultAssetsQuery } from "../../api/mediaLab";
 import { useClipsQuery } from "../../api/studio";
 import {
@@ -15,7 +16,18 @@ import { VisualGenSubView } from "./VisualGenSubView";
 type MediaLabSubViewId = "vault" | "chat-voice" | "visual-gen" | "audio-lab";
 
 export function MediaLabWorkspace() {
+  const storeSubView = useUiStore((s) => s.activeSubView);
   const [subView, setSubView] = useState<MediaLabSubViewId>("vault");
+  useEffect(() => {
+    if (
+      storeSubView === "vault" ||
+      storeSubView === "chat-voice" ||
+      storeSubView === "visual-gen" ||
+      storeSubView === "audio-lab"
+    ) {
+      setSubView(storeSubView);
+    }
+  }, [storeSubView]);
   const { selectedClipId, setSelectedClipId } = useStudioStore();
   const clipsQuery = useClipsQuery();
   const budgetQuery = useAiLabBudgetQuery(true);

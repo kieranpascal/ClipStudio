@@ -164,7 +164,7 @@ export function TrendsNewsSubView({ onClipCreated }: TrendsNewsSubViewProps) {
                     </p>
 
                     <div className="h-12 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                         <LineChart data={chartData}>
                           <YAxis domain={[0, 100]} hide />
                           <Line

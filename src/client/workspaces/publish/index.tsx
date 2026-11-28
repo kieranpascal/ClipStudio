@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useUiStore } from "../../stores/uiStore";
 import {
   useChannelFleetQuery,
   usePublishQueueQuery,
@@ -17,7 +18,18 @@ import { SyndicationSubView } from "./SyndicationSubView";
 type PublishSubViewId = "queue" | "syndication" | "expansion" | "fleet";
 
 export function PublishWorkspace() {
+  const storeSubView = useUiStore((s) => s.activeSubView);
   const [subView, setSubView] = useState<PublishSubViewId>("queue");
+  useEffect(() => {
+    if (
+      storeSubView === "queue" ||
+      storeSubView === "syndication" ||
+      storeSubView === "expansion" ||
+      storeSubView === "fleet"
+    ) {
+      setSubView(storeSubView);
+    }
+  }, [storeSubView]);
 
   const queueQuery = usePublishQueueQuery(true);
   const synQuery = useSyndicationRulesQuery(true);

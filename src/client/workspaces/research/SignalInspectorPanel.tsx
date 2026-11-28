@@ -180,7 +180,7 @@ export function SignalInspectorPanel({
           PERSISTED VELOCITY SNAPSHOTS
         </div>
         <div className="h-20 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <LineChart data={chartData}>
               <XAxis dataKey="label" hide />
               <YAxis domain={[0, 100]} hide />

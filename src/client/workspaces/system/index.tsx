@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useUiStore } from "../../stores/uiStore";
 import { useSystemStats } from "../../api/system";
 import {
   useBackupsManifestQuery,
@@ -20,7 +21,20 @@ import { SecurityAuditSubView } from "./SecurityAuditSubView";
 type SystemSubViewId = "compute" | "remote" | "backups" | "security" | "gitops" | "academy";
 
 export function SystemWorkspace() {
+  const storeSubView = useUiStore((s) => s.activeSubView);
   const [subView, setSubView] = useState<SystemSubViewId>("compute");
+  useEffect(() => {
+    if (
+      storeSubView === "compute" ||
+      storeSubView === "remote" ||
+      storeSubView === "backups" ||
+      storeSubView === "security" ||
+      storeSubView === "gitops" ||
+      storeSubView === "academy"
+    ) {
+      setSubView(storeSubView);
+    }
+  }, [storeSubView]);
   const statsQuery = useSystemStats(true);
   const computeQuery = useComputeRoutingQuery(true);
   const backupsQuery = useBackupsManifestQuery(true);

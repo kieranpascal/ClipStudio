@@ -1,5 +1,6 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Cpu, Download, Film, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ClipRecord, PostRenderVerification, RenderProfileId } from "../../../shared/types";
 import {
   useClipAssetsQuery,
@@ -17,11 +18,21 @@ export function CutRenderDock({ clip }: { clip: ClipRecord }) {
   const { draft, setPlayheadSec } = useStudioStore();
   const { pushToast } = useUiStore();
 
+  const qc = useQueryClient();
   const capsQuery = useStudioCapabilitiesQuery();
   const profilesQuery = useRenderProfilesQuery();
   const assetsQuery = useClipAssetsQuery(clip.id);
   const renderMutation = useRenderVideoMutation();
   const jobQuery = useRenderJobQuery(activeJobId);
+
+  const jobStatus = jobQuery.data?.job?.status;
+  useEffect(() => {
+    if (jobStatus === "completed") {
+      void qc.invalidateQueries({ queryKey: ["clip-assets", clip.id] });
+      void qc.invalidateQueries({ queryKey: ["clips"] });
+      void qc.invalidateQueries({ queryKey: ["system", "diagnostics"] });
+    }
+  }, [clip.id, jobStatus, qc]);
 
   const probe = capsQuery.data?.renderProbe;
   const profiles = profilesQuery.data?.profiles || [];

@@ -55,7 +55,7 @@ export function useCreateClipMutation() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["clips"] });
-      void qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -70,7 +70,7 @@ export function useUpdateClipMutation() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["clips"] });
-      void qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

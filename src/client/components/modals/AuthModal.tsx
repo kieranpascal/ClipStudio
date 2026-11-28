@@ -1,5 +1,5 @@
 import { Copy, Key, LogOut, ShieldCheck, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   useCreateScopedTokenMutation,
   useLoginMutation,
@@ -29,6 +29,14 @@ export function AuthModal() {
   const tokenMut = useCreateScopedTokenMutation();
 
   useDialogA11y(authModalOpen, () => setAuthModalOpen(false), Boolean(user));
+
+  useEffect(() => {
+    if (!user) {
+      setMode(initialized ? "login" : "register");
+      setErrorMsg(null);
+      setIssuedToken(null);
+    }
+  }, [initialized, user]);
 
   if (!authModalOpen) return null;
 
@@ -171,7 +179,10 @@ export function AuthModal() {
                 <div className="grid grid-cols-2 p-0.5 rounded-xs bg-[#E6EAF0] dark:bg-[#080A0F] border border-[#CDD5E0] dark:border-[#252C3B]">
                   <button
                     type="button"
-                    onClick={() => setMode("login")}
+                    onClick={() => {
+                      setMode("login");
+                      setErrorMsg(null);
+                    }}
                     className={`py-1.5 text-xs font-semibold rounded-[2px] ${
                       activeMode === "login"
                         ? "bg-white dark:bg-[#151922] text-[#0B1120] dark:text-[#F8FAFC]"
@@ -182,7 +193,10 @@ export function AuthModal() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMode("register")}
+                    onClick={() => {
+                      setMode("register");
+                      setErrorMsg(null);
+                    }}
                     className={`py-1.5 text-xs font-semibold rounded-[2px] ${
                       activeMode === "register"
                         ? "bg-white dark:bg-[#151922] text-[#0B1120] dark:text-[#F8FAFC]"

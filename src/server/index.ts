@@ -118,7 +118,10 @@ export function createApp(): express.Express {
 export async function startServer(): Promise<void> {
   bootstrapEnvSecrets();
   runMigrations();
-  const importReport = importV1Data();
+  const importReport =
+    process.env.CLIPSTUDIO_SKIP_V1_IMPORT === "true"
+      ? { pipelineConfigFound: false, workspaceJsonFound: false, inserted: {} }
+      : importV1Data();
   const recovered = jobQueue.recoverStaleJobs();
 
   jobQueue.registerHandler("self_learn_cycle", async () => {

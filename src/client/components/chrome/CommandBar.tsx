@@ -212,7 +212,15 @@ export function CommandBar() {
         i.group.toLowerCase().includes(q)
     );
 
-    const entityItems: PaletteItem[] = (searchQuery.data?.items || []).map((hit) => ({
+    const entityItems: PaletteItem[] = (searchQuery.data?.items || [])
+      .filter(
+        (hit) =>
+          !q ||
+          hit.title.toLowerCase().includes(q) ||
+          hit.subtitle.toLowerCase().includes(q) ||
+          hit.badge.toLowerCase().includes(q)
+      )
+      .map((hit) => ({
       id: `ent_${hit.entityType}_${hit.id}`,
       group: hit.badge,
       title: hit.title,

@@ -42,6 +42,13 @@ export const sqlite = defaultBundle.sqlite;
 export const db = defaultBundle.db;
 export const dbPath = defaultBundle.dbPath;
 
+export function resolveDataDir(customDbPath?: string): string {
+  const targetDbPath = customDbPath || dbPath;
+  return targetDbPath === ":memory:"
+    ? path.join(process.cwd(), "data")
+    : path.dirname(path.resolve(targetDbPath));
+}
+
 export function isWalEnabled(sqliteInstance: Database.Database = sqlite): boolean {
   const row = sqliteInstance.pragma("journal_mode", { simple: true });
   return String(row).toLowerCase() === "wal";

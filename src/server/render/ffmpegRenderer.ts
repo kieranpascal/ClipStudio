@@ -9,7 +9,7 @@ import type {
   RenderProbeInfo,
   StudioLayout,
 } from "../../shared/types";
-import { db } from "../db/client";
+import { db, resolveDataDir } from "../db/client";
 import { clipMediaAssets, clips } from "../db/schema";
 import { jobQueue } from "../jobs/queue";
 import { writeAuditLog } from "../modules/auth/audit";
@@ -68,7 +68,7 @@ export class FFmpegRenderEngine implements RenderEngine {
       autoShiftCollisionMargin: req.autoShiftCollisionMargin,
     });
 
-    const rendersDir = path.join(process.cwd(), "data", "renders");
+    const rendersDir = path.join(resolveDataDir(), "renders");
     fs.mkdirSync(rendersDir, { recursive: true });
     const outputFileName = `render_${req.clipId}_${req.aspectRatio.replace(":", "x")}_${Date.now().toString(36)}.mp4`;
     const outputPath = path.join(rendersDir, outputFileName);

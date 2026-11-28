@@ -14,7 +14,7 @@ import type {
   StudioLayout,
   SubtitleCollisionReport,
 } from "../../../shared/types";
-import { db } from "../../db/client";
+import { db, resolveDataDir } from "../../db/client";
 import { clipMediaAssets, clips, workspaceConfig } from "../../db/schema";
 import { jobQueue } from "../../jobs/queue";
 import { evaluateSubtitleCollision } from "../../render/subtitleGuard";
@@ -382,7 +382,7 @@ export function resolveSafeAssetFile(assetId: string): {
     .get();
   if (!asset || !asset.filePath) return null;
 
-  const dataRoot = path.resolve(process.cwd(), "data");
+  const dataRoot = path.resolve(resolveDataDir());
   const resolved = path.resolve(asset.filePath);
   if (!resolved.startsWith(dataRoot + path.sep) && resolved !== dataRoot) {
     return null;

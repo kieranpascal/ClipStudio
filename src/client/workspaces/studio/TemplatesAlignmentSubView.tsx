@@ -248,7 +248,7 @@ export function TemplatesAlignmentSubView({
           </div>
 
           <div className="h-44 w-full">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <BarChart data={segments}>
                 <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94A3B8" }} />
                 <YAxis domain={[40, 100]} tick={{ fontSize: 10, fill: "#94A3B8" }} />

@@ -133,30 +133,32 @@ export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
           </button>
         </div>
 
-        {hookGrade && (
+        {hookGrade && typeof hookGrade.overallScore === "number" && (
           <>
             <div className="grid grid-cols-4 gap-2 font-mono text-[10px] tabular-nums">
               <div className="p-2 rounded-xs bg-white dark:bg-[#151922] border border-[#DCE2EC] dark:border-[#252C3B]">
                 <div className="text-slate-500">CURIOSITY</div>
-                <div className="font-bold text-sm">{hookGrade.curiosityScore}</div>
+                <div className="font-bold text-sm">{hookGrade.curiosityScore ?? "—"}</div>
               </div>
               <div className="p-2 rounded-xs bg-white dark:bg-[#151922] border border-[#DCE2EC] dark:border-[#252C3B]">
                 <div className="text-slate-500">STORY ARC</div>
-                <div className="font-bold text-sm">{hookGrade.storyArcScore}</div>
+                <div className="font-bold text-sm">{hookGrade.storyArcScore ?? "—"}</div>
               </div>
               <div className="p-2 rounded-xs bg-white dark:bg-[#151922] border border-[#DCE2EC] dark:border-[#252C3B]">
                 <div className="text-slate-500">PACING</div>
-                <div className="font-bold text-sm">{hookGrade.pacingScore}</div>
+                <div className="font-bold text-sm">{hookGrade.pacingScore ?? "—"}</div>
               </div>
               <div className="p-2 rounded-xs bg-white dark:bg-[#151922] border border-[#DCE2EC] dark:border-[#252C3B]">
                 <div className="text-slate-500">CAPTIONS</div>
-                <div className="font-bold text-sm">{hookGrade.captionScore}</div>
+                <div className="font-bold text-sm">{hookGrade.captionScore ?? "—"}</div>
               </div>
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300">{hookGrade.fixSummary}</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+              {hookGrade.fixSummary || hookGrade.verdict || "Hook telemetry graded."}
+            </p>
             {Array.isArray(hookGrade.retentionCurve) && hookGrade.retentionCurve.length > 0 && (
               <div className="h-24 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <AreaChart data={hookGrade.retentionCurve}>
                     <XAxis dataKey="sec" tick={{ fontSize: 10, fill: "#94A3B8" }} />
                     <YAxis domain={[30, 100]} hide />
@@ -296,7 +298,7 @@ export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
           </label>
         </div>
 
-        {compliance && (
+        {compliance && Array.isArray(compliance.checks) && (
           <div className="space-y-1.5">
             {compliance.checks.map((chk) => (
               <div

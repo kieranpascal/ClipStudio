@@ -24,10 +24,16 @@ export function createPublicRedirectRouter(): Router {
           String(req.params.slug),
           req.query as Record<string, unknown>
         );
+        const fwdProto = String(req.headers["x-forwarded-proto"] || "")
+          .split(",")[0]
+          .trim()
+          .toLowerCase();
+        const isHttps =
+          req.secure || fwdProto === "https" || process.env.COOKIE_SECURE === "true";
         res.cookie("cs_click_id", result.clickId, {
           httpOnly: true,
           sameSite: "lax",
-          secure: process.env.NODE_ENV === "production",
+          secure: isHttps,
           maxAge: 30 * 24 * 60 * 60 * 1000,
           path: "/",
         });

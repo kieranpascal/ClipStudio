@@ -86,7 +86,7 @@ export function VelocityForecastSubView({
         />
 
         <div className="h-[280px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <ComposedChart data={dailySeries} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#252C3B" strokeOpacity={0.35} />
               <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94A3B8" }} />
@@ -165,7 +165,7 @@ export function VelocityForecastSubView({
           </div>
         ) : (
           <div className="h-[260px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <AreaChart data={forecast90d} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#252C3B" strokeOpacity={0.35} />
                 <XAxis dataKey="dateLabel" tick={{ fontSize: 10, fill: "#94A3B8" }} />

@@ -10,6 +10,10 @@ export function useDialogA11y(
   canClose = true
 ) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const canCloseRef = useRef(canClose);
+  onCloseRef.current = onClose;
+  canCloseRef.current = canClose;
 
   useEffect(() => {
     if (!open) return;
@@ -17,10 +21,10 @@ export function useDialogA11y(
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && canClose && onClose) {
+      if (e.key === "Escape" && canCloseRef.current && onCloseRef.current) {
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -32,5 +36,5 @@ export function useDialogA11y(
         window.requestAnimationFrame(() => prev.focus());
       }
     };
-  }, [open, onClose, canClose]);
+  }, [open]);
 }

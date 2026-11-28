@@ -1,4 +1,4 @@
-import { Router, type Response } from "express";
+import { Router, type Request, type Response } from "express";
 import {
   createScopedTokenSchema,
   loginSchema,
@@ -26,11 +26,19 @@ import {
   upsertVaultSecret,
 } from "./service";
 
-function setSessionCookie(res: Response, token: string, expiresAt: string): void {
+function isRequestHttps(req: Request): boolean {
+  const fwdProto = String(req.headers["x-forwarded-proto"] || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  return req.secure || fwdProto === "https" || process.env.COOKIE_SECURE === "true";
+}
+
+function setSessionCookie(req: Request, res: Response, token: string, expiresAt: string): void {
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isRequestHttps(req),
     expires: new Date(expiresAt),
     path: "/",
   });
@@ -55,7 +63,7 @@ export function createAuthRouter(): Router {
     (req, res) => {
       try {
         const result = registerUser(req.body);
-        setSessionCookie(res, result.token, result.expiresAt);
+        setSessionCookie(req, res, result.token, result.expiresAt);
         sendOk(res, { user: result.user, expiresAt: result.expiresAt }, 201);
       } catch (err) {
         if (err instanceof Error && err.message === "EMAIL_EXISTS") {
@@ -77,7 +85,7 @@ export function createAuthRouter(): Router {
         sendError(res, 401, "INVALID_CREDENTIALS", "Invalid email or password");
         return;
       }
-      setSessionCookie(res, result.token, result.expiresAt);
+      setSessionCookie(req, res, result.token, result.expiresAt);
       sendOk(res, { user: result.user, expiresAt: result.expiresAt });
     }
   );

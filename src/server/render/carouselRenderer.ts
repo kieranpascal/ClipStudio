@@ -9,7 +9,7 @@ import type {
   CarouselPreset,
   CarouselSlide,
 } from "../../shared/types";
-import { db } from "../db/client";
+import { db, resolveDataDir } from "../db/client";
 import { clipMediaAssets, clips } from "../db/schema";
 import { writeAuditLog } from "../modules/auth/audit";
 import { probeFfmpegCapabilities, runFfmpegCommand } from "./ffmpegProbe";
@@ -132,7 +132,7 @@ export async function exportCarouselAssets(input: {
   const theme = PRESET_THEMES[preset] || PRESET_THEMES.data_card;
   const probe = await probeFfmpegCapabilities();
 
-  const exportDir = path.join(process.cwd(), "data", "carousels");
+  const exportDir = path.join(resolveDataDir(), "carousels");
   fs.mkdirSync(exportDir, { recursive: true });
   const zipFileName = `carousel_${clip.id}_${Date.now().toString(36)}.zip`;
   const zipPath = path.join(exportDir, zipFileName);

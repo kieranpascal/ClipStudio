@@ -239,7 +239,7 @@ export function VodSlicerSubView({
               <div className="p-4 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] space-y-2">
                 <div className="font-mono text-[10px] text-slate-500">VOD ENERGY RADAR</div>
                 <div className="h-28 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                     <AreaChart data={energySeries}>
                       <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#94A3B8" }} />
                       <YAxis domain={[0, 100]} hide />

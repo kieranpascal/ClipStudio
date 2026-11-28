@@ -1,5 +1,6 @@
 import { ExternalLink, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useUiStore } from "../../stores/uiStore";
 import {
   useAttributionsQuery,
   useBountiesQuery,
@@ -35,7 +36,21 @@ type AffiliatesSubViewId =
   | "sponsors";
 
 export function AffiliatesWorkspace() {
+  const storeSubView = useUiStore((s) => s.activeSubView);
   const [subView, setSubView] = useState<AffiliatesSubViewId>("vault");
+  useEffect(() => {
+    if (
+      storeSubView === "vault" ||
+      storeSubView === "leaderboard" ||
+      storeSubView === "bounties" ||
+      storeSubView === "cloaker" ||
+      storeSubView === "bridge" ||
+      storeSubView === "email" ||
+      storeSubView === "sponsors"
+    ) {
+      setSubView(storeSubView);
+    }
+  }, [storeSubView]);
   const offersQuery = useOffersQuery();
   const bountiesQuery = useBountiesQuery();
   const linksQuery = useCloakedLinksQuery();

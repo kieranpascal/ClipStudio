@@ -6,7 +6,7 @@ import type {
   VoiceProfileId,
   VoiceoverMasterResult,
 } from "../../shared/types";
-import { db } from "../db/client";
+import { db, resolveDataDir } from "../db/client";
 import { clipMediaAssets } from "../db/schema";
 import { writeAuditLog } from "../modules/auth/audit";
 import { measureAudioLoudness, probeMediaFile, runFfmpegCommand } from "./ffmpegProbe";
@@ -48,7 +48,7 @@ export async function masterVoiceoverWav(input: {
       ? input.durationSec
       : Math.max(3, Math.min(45, Number(((words / 2.6) / pace).toFixed(1))));
 
-  const outDir = path.join(process.cwd(), "data", "voiceovers");
+  const outDir = path.join(resolveDataDir(), "voiceovers");
   fs.mkdirSync(outDir, { recursive: true });
   const fileName = `vo_${input.clipId}_${Date.now().toString(36)}.wav`;
   const outputPath = path.join(outDir, fileName);
