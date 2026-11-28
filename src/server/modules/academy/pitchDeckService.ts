@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import {
   ROADMAP_PHASES,
-  UNIFIED_FEATURE_REGISTRY,
   getRegistryStats,
 } from "../../../shared/registry";
 import type {
@@ -25,6 +24,10 @@ import {
   ugcCreativePacks,
 } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
+import {
+  buildLiveLearningAppendixBullets,
+  buildOmnibusLearningPitchSlide,
+} from "./pitchDeckLearningHelper";
 
 export function assembleLivingPitchDeck(): LivingPitchDeckResponse {
   const regStats = getRegistryStats();
@@ -259,19 +262,20 @@ export function assembleLivingPitchDeck(): LivingPitchDeckResponse {
       presenterNotes: "Highlight defense-in-depth across SSRF, path traversal, XSS, and ASK gates.",
       enabled: true,
     },
+    buildOmnibusLearningPitchSlide(),
     {
       slideKey: "10_roadmap_growth",
-      title: "Completed Phases (1–10C) + Phase 10D Live & Next-Up Growth Roadmap",
-      subtitle: `${regStats.completedPhasesCount} Phases Shipped · ${regStats.plannedPhasesCount} Planned Expansion Phases Ready.`,
+      title: "Completed Phases (1–10C) + Phase 10D & 10E Live + Next-Up Roadmap",
+      subtitle: `${regStats.completedPhasesCount} Phases Shipped · ${regStats.plannedPhasesCount} Planned Expansion Phase Ready.`,
       category: "Roadmap",
       visualKey: "pitch_academy",
       bodyMarkdown:
-        "Built in disciplined, verified phases. Phases 10E and 9C remain pre-registered in the Unified Feature Registry so this deck and Training Center auto-expand on every release.",
-      bullets: roadmapBullets.slice(0, 10),
+        "Built in disciplined, verified phases. Phase 9C remains pre-registered in the Unified Feature Registry so this deck and Training Center auto-expand on every release.",
+      bullets: roadmapBullets.slice(0, 12),
       metrics: [
         { label: "Completed Phases", value: String(regStats.completedPhasesCount), badge: "LIVE SQLITE DATA" },
         { label: "Planned Phases", value: String(regStats.plannedPhasesCount), badge: "FORECAST / TARGET" },
-        { label: "E2E Spec Gates", value: "12 Specs (01–12)", badge: "ARCHITECTURE" },
+        { label: "E2E Spec Gates", value: "13 Specs (01–13)", badge: "ARCHITECTURE" },
       ],
       presenterNotes: "Clearly distinguish shipped capabilities from planned next-phase milestones.",
       enabled: true,
@@ -284,19 +288,7 @@ export function assembleLivingPitchDeck(): LivingPitchDeckResponse {
       visualKey: "pitch_academy",
       bodyMarkdown:
         "Every new feature added to src/shared/registry/ and every SelfMem proven_winner rule automatically updates this appendix and the Visual Interactive Training Center.",
-      bullets: UNIFIED_FEATURE_REGISTRY.filter(
-        (f) =>
-          f.phaseAdded === "Phase-10D" ||
-          f.phaseAdded === "Phase-10C" ||
-          f.phaseAdded === "Phase-10B-Studio" ||
-          f.status === "planned"
-      )
-        .sort((a, b) => {
-          const rank = (p: string) => (p === "Phase-10D" ? 0 : p === "Phase-10C" ? 1 : 2);
-          return rank(a.phaseAdded) - rank(b.phaseAdded);
-        })
-        .slice(0, 14)
-        .map((f) => `[${f.status.toUpperCase()} · ${f.phaseAdded}] ${f.title} (${f.workspaceLabel})`),
+      bullets: buildLiveLearningAppendixBullets(),
       metrics: [
         { label: "Live Features", value: String(regStats.liveCount), badge: "LIVE SQLITE DATA" },
         { label: "Planned Slots", value: String(regStats.plannedCount), badge: "FORECAST / TARGET" },

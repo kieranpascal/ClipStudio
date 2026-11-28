@@ -23,7 +23,13 @@ const MoneyDaemonPanel = lazy(() =>
   }))
 );
 
-type BrainTabId = "missions" | "playbook" | "training" | "policy" | "daemon";
+const LivingLearningSubView = lazy(() =>
+  import("./LivingLearningSubView").then((m) => ({
+    default: m.LivingLearningSubView,
+  }))
+);
+
+type BrainTabId = "missions" | "playbook" | "training" | "policy" | "daemon" | "learning";
 
 export function BrainWorkspace() {
   const { activeSubView, pendingMissionDraft } = useUiStore();
@@ -31,7 +37,8 @@ export function BrainWorkspace() {
     activeSubView === "playbook" ||
       activeSubView === "training" ||
       activeSubView === "policy" ||
-      activeSubView === "daemon"
+      activeSubView === "daemon" ||
+      activeSubView === "learning"
       ? activeSubView
       : "missions"
   );
@@ -44,7 +51,8 @@ export function BrainWorkspace() {
       activeSubView === "playbook" ||
       activeSubView === "training" ||
       activeSubView === "policy" ||
-      activeSubView === "daemon"
+      activeSubView === "daemon" ||
+      activeSubView === "learning"
     ) {
       setTab(activeSubView);
     }
@@ -127,6 +135,7 @@ export function BrainWorkspace() {
           { id: "training", label: "Training Studio & Swipe File", count: swipeCount },
           { id: "policy", label: "Scheduled Learning & Brand Voice", count: hypothesisCount },
           { id: "daemon", label: "Money Daemon" },
+          { id: "learning", label: "Policy Radar, Briefings & Coach" },
         ]}
       />
 
@@ -147,6 +156,17 @@ export function BrainWorkspace() {
               <MoneyDaemonPanel />
             </Suspense>
           </div>
+        )}
+        {tab === "learning" && (
+          <Suspense
+            fallback={
+              <div className="p-6 text-xs font-mono text-slate-500">
+                Loading Living Learning Engine...
+              </div>
+            }
+          >
+            <LivingLearningSubView />
+          </Suspense>
         )}
       </div>
     </div>

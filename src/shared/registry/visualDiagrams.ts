@@ -137,6 +137,41 @@ const DIAGRAM_META: Record<
     nodes: ["Real Attribution Revenue", "- Compute & Media Spend", "ROI Throttler Savings"],
     kpi: "Live SQLite Profit Math · Per-Clip & Per-Mission P&L",
   },
+  omnibus_provider_bridge: {
+    badge: "10E · 30+ PROVIDER BRIDGE",
+    title: "Postiz, Upload-Post, Buffer & Native Bridges",
+    accent: "#E1392B",
+    nodes: ["SSRF-Safe HTTPS + Vault", "2026 Quota Advisories", "ASK-Gated Live Dispatch"],
+    kpi: "12 Pluggable Adapters · 30+ Channels · Zero Plaintext Keys",
+  },
+  omnibus_atomizer_rss: {
+    badge: "10E · 5-MODALITY ATOMIZER & RSS",
+    title: "12 Video + 6 Carousels + Community + SEO + Podcast RSS",
+    accent: "#38BDF8",
+    nodes: ["1 Clip -> 5 Modalities", "SEO Blog + /lp Canonical", "/feed/podcast.xml + clips.xml"],
+    kpi: "Strictly XML-Escaped RSS 2.0 + iTunes Syndication",
+  },
+  omnibus_convergence_bus: {
+    badge: "10E · MULTI-SOURCE CONVERGENCE",
+    title: "13-Connector Data Bus & Breakout Convergence Radar",
+    accent: "#10B981",
+    nodes: ["OPML + Zero-Key Packs", "emerging_2x / breakout_3x", "SaaS Launch -> 1-Click Clip"],
+    kpi: "Cross-Ecosystem Dedupe · Feed EV Matrix & Affiliate Vault",
+  },
+  omnibus_source_roi: {
+    badge: "10E · AI SOURCE-ROI PRUNER",
+    title: "Revenue-Per-Signal Scorer & Noise Auto-Pruner",
+    accent: "#F59E0B",
+    nodes: ["Sources -> Signals -> Clips", "attribution_events Join", "1-Click Pause Zero-ROI Feeds"],
+    kpi: "Eliminates Noisy Feeds · Focuses Compute on High-ROI Sources",
+  },
+  living_learning_radar: {
+    badge: "10E · LIVING LEARNING ENGINE",
+    title: "Policy Radar, Auto-Briefings & Skill-Gap Coach",
+    accent: "#A855F7",
+    nodes: ["ASK Compliance Guard Patch", "Markdown + $0 Audio Digest", "Funnel Bottleneck -> Guide"],
+    kpi: "Auto-Syncs Directly to Living /pitch & Training Center",
+  },
 };
 
 export function renderVisualDiagramSvg(key: VisualDiagramKey): string {

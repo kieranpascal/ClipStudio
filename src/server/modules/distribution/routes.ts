@@ -12,6 +12,7 @@ import {
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { createApexDistributionRouter } from "./apexDistributionRoutes";
+import { createOmnibusDistributionRouter } from "./omnibusDistributionRoutes";
 import { expandTo12Platforms } from "./expansionService";
 import {
   addChannelToFleet,
@@ -173,6 +174,7 @@ export function createDistributionRouter(): Router {
   });
 
   router.use(createApexDistributionRouter());
+  router.use(createOmnibusDistributionRouter());
 
   return router;
 }

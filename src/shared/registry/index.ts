@@ -1,6 +1,7 @@
 import { CONVERSION_APEX_FEATURES } from "./conversionApexFeatures";
 import { CORE_WORKSPACE_FEATURES } from "./coreWorkspaceFeatures";
 import { FLEET_MARGIN_OPS_FEATURES } from "./fleetMarginOpsFeatures";
+import { OMNIBUS_LEARNING_FEATURES } from "./omnibusLearningFeatures";
 import { QUANT_FLEET_FEATURES } from "./quantFleetFeatures";
 import { REVENUE_APEX_FEATURES } from "./revenueApexFeatures";
 import { PLANNED_ROADMAP_FEATURES, ROADMAP_PHASES } from "./roadmapAndPlans";
@@ -16,6 +17,7 @@ export const UNIFIED_FEATURE_REGISTRY: FeatureRegistryEntry[] = [
   ...QUANT_FLEET_FEATURES,
   ...CONVERSION_APEX_FEATURES,
   ...FLEET_MARGIN_OPS_FEATURES,
+  ...OMNIBUS_LEARNING_FEATURES,
   ...PLANNED_ROADMAP_FEATURES,
 ];
 

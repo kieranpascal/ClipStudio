@@ -12,7 +12,10 @@ export type JobType =
   | "revenue_watchdog"
   | "offer_ladder_pivot_check"
   | "wave_cascade_tick"
-  | "channel_sentinel_scan";
+  | "channel_sentinel_scan"
+  | "omnibus_ingest_cycle"
+  | "policy_radar_scan"
+  | "intelligence_briefing_cycle";
 
 export type JobStatus = "queued" | "running" | "completed" | "failed";
 

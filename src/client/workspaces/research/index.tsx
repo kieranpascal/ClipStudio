@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { CounterClipResult } from "../../../shared/types";
 import {
   useBuyingIntentInbox,
@@ -18,7 +18,13 @@ import { CrawlerFeedsSubView } from "./CrawlerFeedsSubView";
 import { GapRivalSubView } from "./GapRivalSubView";
 import { TrendsNewsSubView } from "./TrendsNewsSubView";
 
-type ResearchSubViewId = "commander" | "gaps" | "comments" | "trends" | "crawlers";
+const OmnibusDataBusSubView = lazy(() =>
+  import("./OmnibusDataBusSubView").then((m) => ({
+    default: m.OmnibusDataBusSubView,
+  }))
+);
+
+type ResearchSubViewId = "commander" | "gaps" | "comments" | "trends" | "crawlers" | "omnibus";
 
 export function ResearchWorkspace() {
   const { activeSubView: storeSubView, setActiveWorkspace, setSelectedEntity, pushToast } =
@@ -32,7 +38,8 @@ export function ResearchWorkspace() {
       storeSubView === "gaps" ||
       storeSubView === "comments" ||
       storeSubView === "trends" ||
-      storeSubView === "crawlers"
+      storeSubView === "crawlers" ||
+      storeSubView === "omnibus"
     ) {
       setSubView(storeSubView);
     }
@@ -124,6 +131,7 @@ export function ResearchWorkspace() {
           { id: "comments", label: "Audience & Comments", count: buyingIntentCount },
           { id: "trends", label: "Trends & News" },
           { id: "crawlers", label: "Crawler Feeds", count: activeCrawlersCount },
+          { id: "omnibus", label: "Data Bus & Convergence" },
         ]}
       />
 
@@ -133,6 +141,11 @@ export function ResearchWorkspace() {
         {subView === "comments" && <AudienceCommentsSubView onClipCreated={handleClipCreated} />}
         {subView === "trends" && <TrendsNewsSubView onClipCreated={handleClipCreated} />}
         {subView === "crawlers" && <CrawlerFeedsSubView />}
+        {subView === "omnibus" && (
+          <Suspense fallback={<div className="p-6 text-xs font-mono text-slate-500">Loading Omnibus Data Bus...</div>}>
+            <OmnibusDataBusSubView />
+          </Suspense>
+        )}
       </div>
     </div>
   );

@@ -26,7 +26,11 @@ import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
 import { createDistributionRouter } from "./modules/distribution/routes";
+import { createPublicRssFeedRouter } from "./modules/distribution/rssFeedRoutes";
 import { registerFleetOpsJobHandlers } from "./modules/distribution/waveCascadeAutoService";
+import { createLearningRouter, registerLearningJobHandlers } from "./modules/learning/routes";
+import { createOmnibusRouter } from "./modules/omnibus/routes";
+import { registerOmnibusJobHandlers } from "./modules/omnibus/connectorsService";
 import { createExperimentsRouter } from "./modules/experiments/routes";
 import { registerEmailJobHandlers } from "./modules/funnels/emailService";
 import { registerOfferLadderJobHandlers } from "./modules/funnels/offerLadderService";
@@ -64,6 +68,8 @@ export function createApp(): express.Express {
   registerEmailJobHandlers();
   registerOfferLadderJobHandlers();
   registerFleetOpsJobHandlers();
+  registerOmnibusJobHandlers();
+  registerLearningJobHandlers();
   const app = express();
   app.use(
     express.json({
@@ -92,6 +98,7 @@ export function createApp(): express.Express {
   app.use("/ugc", createPublicUgcRouter());
   app.use("/mediakit", createPublicMediaKitRouter());
   app.use("/pitch", createPublicPitchRouter());
+  app.use("/feed", createPublicRssFeedRouter());
   app.use("/api/public", createPublicFunnelsApiRouter());
   app.use("/api/webhooks/dm-comment", createDmWebhookRouter());
   app.use("/api/webhooks", createWebhooksRouter());
@@ -116,6 +123,8 @@ export function createApp(): express.Express {
   app.use("/api/wizards", createWizardsRouter());
   app.use("/api/daemon", createDaemonRouter());
   app.use("/api/academy", createAcademyRouter());
+  app.use("/api/omnibus", createOmnibusRouter());
+  app.use("/api/learning", createLearningRouter());
   app.use("/api/system", createSystemRouter());
 
   app.use("/api/{*splat}", (_req, res) => {
@@ -171,6 +180,8 @@ export async function startServer(): Promise<void> {
   registerEmailJobHandlers();
   registerOfferLadderJobHandlers();
   registerFleetOpsJobHandlers();
+  registerOmnibusJobHandlers();
+  registerLearningJobHandlers();
   registerRevenueJobHandlers();
   syncCrawlerSchedule();
   syncSchedulerWithBrainPolicy();

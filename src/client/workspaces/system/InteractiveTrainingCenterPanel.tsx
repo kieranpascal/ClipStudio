@@ -7,6 +7,7 @@ import {
 } from "../../../shared/registry";
 import { useAcademyCatalogQuery } from "../../api/studioAcademyPitch";
 import { FeatureGuideDrawer } from "./FeatureGuideDrawer";
+import { TrainingPolicyBriefingFeed } from "./TrainingPolicyBriefingFeed";
 
 export function InteractiveTrainingCenterPanel() {
   const catalogQuery = useAcademyCatalogQuery();
@@ -50,7 +51,7 @@ export function InteractiveTrainingCenterPanel() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-mono text-[10px] text-[#E1392B] font-bold">
-              AUTO-GROWING VISUAL TRAINING CENTER · ALL PHASES (V1–10D + ROADMAP)
+              AUTO-GROWING VISUAL TRAINING CENTER · ALL PHASES (V1–10E + ROADMAP)
             </div>
             <h3 className="font-display text-base font-bold">
               Mastery Progress: {catalog?.completedFeaturesCount ?? 0} / {catalog?.totalLiveFeaturesCount ?? UNIFIED_FEATURE_REGISTRY.filter((f) => f.status === "live").length} Live Features ({catalog?.masteryPct ?? 0}%)
@@ -151,6 +152,10 @@ export function InteractiveTrainingCenterPanel() {
             ))}
           </div>
         )}
+        <TrainingPolicyBriefingFeed
+          alerts={catalog?.policyRadarAlerts || []}
+          latestBriefing={catalog?.latestBriefing ?? null}
+        />
       </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

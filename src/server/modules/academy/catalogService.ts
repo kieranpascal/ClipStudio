@@ -18,6 +18,8 @@ import { listToolSpecs } from "../../ai/toolRegistry";
 import { db } from "../../db/client";
 import { academyGuideProgress, daemonRuns, playbookRules } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
+import { listIntelligenceBriefings } from "../learning/briefingDigestService";
+import { listPolicyRadarAlerts } from "../learning/policyRadarService";
 
 const WORKSPACE_LABELS: Record<WorkspaceId, string> = {
   dashboard: "01 · Command Dashboard",
@@ -137,6 +139,9 @@ export function getAcademyCatalog(userId: string): AcademyCatalogResponse {
     createdAt: d.createdAt,
   }));
 
+  const policyRadarAlerts = listPolicyRadarAlerts().slice(0, 6);
+  const latestBriefing = listIntelligenceBriefings(1)[0] ?? null;
+
   return {
     liveToolCount: listToolSpecs().length,
     masteryPct: progress.masteryPct,
@@ -147,6 +152,8 @@ export function getAcademyCatalog(userId: string): AcademyCatalogResponse {
     progressByFeatureId: progress.progressByFeatureId,
     aiLearningFeed,
     recentDaemonInsights,
+    policyRadarAlerts,
+    latestBriefing,
     generatedAt: new Date().toISOString(),
   };
 }

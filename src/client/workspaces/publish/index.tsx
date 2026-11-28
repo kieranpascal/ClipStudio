@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useUiStore } from "../../stores/uiStore";
 import {
   useChannelFleetQuery,
@@ -15,7 +15,13 @@ import { PlatformExpansionSubView } from "./PlatformExpansionSubView";
 import { PublishQueueSubView } from "./PublishQueueSubView";
 import { SyndicationSubView } from "./SyndicationSubView";
 
-type PublishSubViewId = "queue" | "syndication" | "expansion" | "fleet";
+const ProviderBridgeAtomizerSubView = lazy(() =>
+  import("./ProviderBridgeAtomizerSubView").then((m) => ({
+    default: m.ProviderBridgeAtomizerSubView,
+  }))
+);
+
+type PublishSubViewId = "queue" | "syndication" | "expansion" | "fleet" | "providers";
 
 export function PublishWorkspace() {
   const storeSubView = useUiStore((s) => s.activeSubView);
@@ -25,7 +31,8 @@ export function PublishWorkspace() {
       storeSubView === "queue" ||
       storeSubView === "syndication" ||
       storeSubView === "expansion" ||
-      storeSubView === "fleet"
+      storeSubView === "fleet" ||
+      storeSubView === "providers"
     ) {
       setSubView(storeSubView);
     }
@@ -98,6 +105,7 @@ export function PublishWorkspace() {
           { id: "syndication", label: "Flip-Direction Syndication", count: rules.length },
           { id: "expansion", label: "12-Platform Expansion" },
           { id: "fleet", label: "12-Locale Channel Fleet", count: channels.length },
+          { id: "providers", label: "30+ Providers & Atomizer" },
         ]}
       />
 
@@ -106,6 +114,11 @@ export function PublishWorkspace() {
         {subView === "syndication" && <SyndicationSubView rules={rules} clips={clips} />}
         {subView === "expansion" && <PlatformExpansionSubView clips={clips} />}
         {subView === "fleet" && <ChannelFleetSubView channels={channels} clips={clips} />}
+        {subView === "providers" && (
+          <Suspense fallback={<div className="p-6 text-xs font-mono text-slate-500">Loading 30+ Provider Bridge...</div>}>
+            <ProviderBridgeAtomizerSubView clips={clips} />
+          </Suspense>
+        )}
       </div>
     </div>
   );

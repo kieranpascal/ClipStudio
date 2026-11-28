@@ -32,7 +32,12 @@ export type VisualDiagramKey =
   | "wave_sentinel_auto"
   | "geo_fleet_arbitrage"
   | "pocket_ceo_tokens"
-  | "net_margin_ledger";
+  | "net_margin_ledger"
+  | "omnibus_provider_bridge"
+  | "omnibus_atomizer_rss"
+  | "omnibus_convergence_bus"
+  | "omnibus_source_roi"
+  | "living_learning_radar";
 
 export interface FeatureUseCase {
   scenarioTitle: string;

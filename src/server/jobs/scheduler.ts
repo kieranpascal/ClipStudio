@@ -85,6 +85,30 @@ export class JobScheduler {
       description: "Periodic fleet channel shadowban sentinel scan & 0.5x auto-throttle",
       lastEnqueuedAt: null,
     },
+    {
+      id: "sched_omnibus_ingest",
+      jobType: "omnibus_ingest_cycle",
+      intervalMs: 4 * 60 * 60 * 1000,
+      enabled: true,
+      description: "Multi-source data bus ingestion & narrative convergence clustering",
+      lastEnqueuedAt: null,
+    },
+    {
+      id: "sched_policy_radar",
+      jobType: "policy_radar_scan",
+      intervalMs: 12 * 60 * 60 * 1000,
+      enabled: true,
+      description: "Platform algorithm & compliance policy radar scan",
+      lastEnqueuedAt: null,
+    },
+    {
+      id: "sched_intelligence_briefing",
+      jobType: "intelligence_briefing_cycle",
+      intervalMs: 24 * 60 * 60 * 1000,
+      enabled: true,
+      description: "Daily Markdown + audio intelligence briefing export",
+      lastEnqueuedAt: null,
+    },
   ];
 
   constructor(private readonly queue: JobQueue = jobQueue) {}

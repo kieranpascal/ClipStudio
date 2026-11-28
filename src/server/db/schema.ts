@@ -8,3 +8,4 @@ export * from "./schema/apexQuantFleet";
 export * from "./schema/studioAcademyPitch";
 export * from "./schema/conversionApex";
 export * from "./schema/fleetMarginOps";
+export * from "./schema/omnibusLearning";

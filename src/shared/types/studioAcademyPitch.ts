@@ -1,6 +1,7 @@
 import type { WorkspaceId } from "./common";
 import type { ClipMediaAssetRecord, ClipRecord } from "./clips";
 import type { FirstFrameAuditResult, MotionCardTemplateId, SilenceZone } from "./apexIntel";
+import type { IntelligenceBriefingRecord, PolicyRadarAlertRecord } from "./omnibus";
 
 export interface JumpCutKeepSegment {
   index: number;
@@ -160,6 +161,8 @@ export interface AcademyCatalogResponse {
   progressByFeatureId: Record<string, AcademyStepProgressRecord>;
   aiLearningFeed: AiLearningFeedItem[];
   recentDaemonInsights: DaemonInsightFeedItem[];
+  policyRadarAlerts: PolicyRadarAlertRecord[];
+  latestBriefing: IntelligenceBriefingRecord | null;
   generatedAt: string;
 }
 
