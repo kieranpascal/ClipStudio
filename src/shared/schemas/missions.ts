@@ -28,6 +28,7 @@ export const startMissionSchema = z.object({
   autonomyMode: missionAutonomyModeSchema.default("approval-gates"),
   scheduleCadence: z.string().trim().min(1).max(40).optional(),
   autoStart: z.boolean().optional().default(true),
+  runPreMortem: z.boolean().optional().default(false),
 });
 
 export const advanceMissionSchema = z.object({

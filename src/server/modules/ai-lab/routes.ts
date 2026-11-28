@@ -8,8 +8,10 @@ import {
   aiLabTranscribeSchema,
   aiLabVideoSchema,
   aiLabVoiceProducerSchema,
+  generateMotionCardSchema,
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody } from "../../middleware/validate";
+import { synthesizeMotionCard } from "../../render/motionCardSynth";
 import { getAiLabBudgetSummary } from "./costGuard";
 import { resolveAiLabDir } from "./localGenerators";
 import {
@@ -100,6 +102,19 @@ export function createAiLabRouter(): Router {
       next(err);
     }
   });
+
+  router.post(
+    "/motion-cards/generate",
+    validateBody(generateMotionCardSchema),
+    async (req, res, next) => {
+      try {
+        const result = await synthesizeMotionCard(req.body, "user", req.auth?.user.id);
+        sendOk(res, result, 201);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   router.get("/files/:folder/:filename", (req, res) => {
     const folder = String(req.params.folder);

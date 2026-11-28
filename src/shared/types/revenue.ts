@@ -27,8 +27,14 @@ export interface EvMatrixPlay {
   bountyId: string | null;
   bountyBrandName: string | null;
   expectedValueUsd: number;
+  rawExpectedValueUsd?: number;
   evPer1kViewsUsd: number;
   confidenceScore: number;
+  decayHalfLifeHours?: number;
+  peakWindowRemainingHours?: number;
+  productionLeadHours?: number;
+  decayPenaltyMultiplier?: number;
+  windowStatus?: "prime_window" | "closing_fast" | "expired_skip";
   isHiddenGem: boolean;
   hiddenGemReason: string | null;
   suggestedHookAngle: string;

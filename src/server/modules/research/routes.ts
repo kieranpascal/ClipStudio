@@ -3,6 +3,7 @@ import {
   analyzeCommentsRequestSchema,
   counterClipRequestSchema,
   createCrawlerSchema,
+  crossNicheTransferSchema,
   deepScanRequestSchema,
   draftCommentReplyRequestSchema,
   formatDnaRequestSchema,
@@ -11,11 +12,17 @@ import {
   patchCrawlerSchema,
   patchSignalRequestSchema,
   promoteSignalPlaybookSchema,
+  rivalXrayRequestSchema,
   saveFormatDnaSchema,
   signalsQuerySchema,
   trendsRequestSchema,
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody } from "../../middleware/validate";
+import { transferCrossNicheDna } from "./crossNicheService";
+import {
+  listRivalMonetizationProfiles,
+  runRivalMonetizationXray,
+} from "./rivalXrayService";
 import {
   analyzeCommentsAndBuyingIntent,
   draftOrUpdateBuyingIntentReply,
@@ -219,6 +226,38 @@ export function createResearchRouter(): Router {
       sendError(res, 500, "CRAWLER_RUN_FAILED", err instanceof Error ? err.message : "Crawler run failed");
     }
   });
+
+  router.get("/rival-xray", (_req, res) => {
+    sendOk(res, { profiles: listRivalMonetizationProfiles(30) });
+  });
+
+  router.post("/rival-xray", validateBody(rivalXrayRequestSchema), async (req, res) => {
+    try {
+      const result = await runRivalMonetizationXray(req.body, "user", req.auth?.user.id);
+      sendOk(res, result, 201);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Rival X-Ray failed";
+      sendError(res, msg.startsWith("UNSAFE_URL:") ? 400 : 500, "RIVAL_XRAY_FAILED", msg);
+    }
+  });
+
+  router.post(
+    "/cross-niche-transfer",
+    validateBody(crossNicheTransferSchema),
+    async (req, res) => {
+      try {
+        const result = await transferCrossNicheDna(req.body, "user", req.auth?.user.id);
+        sendOk(res, result, 201);
+      } catch (err) {
+        sendError(
+          res,
+          500,
+          "CROSS_NICHE_TRANSFER_FAILED",
+          err instanceof Error ? err.message : "Cross-niche transfer failed"
+        );
+      }
+    }
+  );
 
   return router;
 }

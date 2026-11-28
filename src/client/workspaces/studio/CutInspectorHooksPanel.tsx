@@ -31,6 +31,7 @@ import { useSmartCtaMutation } from "../../api/phase9aRevenue";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
 import { PersonaPanelCard } from "./PersonaPanelCard";
+import { PsychoacousticAuditCard } from "./PsychoacousticAuditCard";
 
 export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
   const [targetPlatform, setTargetPlatform] = useState(clip.sourcePlatform || "YouTube Shorts");
@@ -367,6 +368,9 @@ export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
 
       {/* 5. 5-Persona Stress Test + Sends/Reach + EU AI Act Art. 50 */}
       <PersonaPanelCard clip={clip} />
+
+      {/* 6. Phase 10A: FFmpeg Psychoacoustic Dead-Zone & First-Frame Scroll-Stop Audit */}
+      <PsychoacousticAuditCard clip={clip} />
     </div>
   );
 }

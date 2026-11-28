@@ -5,6 +5,7 @@ import { useCounterClipMutation, useGapScanMutation } from "../../api/research";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 import { FormatDnaClonerPanel } from "./FormatDnaClonerPanel";
+import { RivalXrayCrossNichePanel } from "./RivalXrayCrossNichePanel";
 
 interface GapRivalSubViewProps {
   onClipCreated: (result: CounterClipResult) => void;
@@ -262,6 +263,9 @@ export function GapRivalSubView({ onClipCreated }: GapRivalSubViewProps) {
 
       {/* Format DNA Cloner */}
       <FormatDnaClonerPanel onClipCreated={onClipCreated} />
+
+      {/* Phase 10A: Rival Monetization X-Ray & Cross-Niche DNA Transfer */}
+      <RivalXrayCrossNichePanel onClipCreated={onClipCreated} />
 
       {/* Direct Competitor Counter-Lab */}
       <section className="p-5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] space-y-3">

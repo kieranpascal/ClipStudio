@@ -16,6 +16,7 @@ import {
 import { useCopilotStore } from "../../stores/copilotStore";
 import { useUiStore } from "../../stores/uiStore";
 import { DaemonStatusCard } from "./DaemonStatusCard";
+import { MorningBriefingCard } from "./MorningBriefingCard";
 
 interface ExecutiveCommandLensProps {
   data: DashboardSummaryResponse;
@@ -46,6 +47,7 @@ export function ExecutiveCommandLens({ data, compact }: ExecutiveCommandLensProp
       <StudioKpiStrip items={kpis} />
 
       <div className={`${compact ? "p-3.5 space-y-3.5" : "p-5 space-y-5"} flex-1`}>
+        <MorningBriefingCard compact={compact} />
         <DaemonStatusCard compact={compact} />
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
           {/* Action Inbox: ASK Gates + ROI Surges + Rival Triggers + Sponsor Burn */}

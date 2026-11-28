@@ -12,6 +12,7 @@ import {
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 import { MissionStageGrid } from "./MissionStageGrid";
+import { RedTeamPreMortemCard } from "./RedTeamPreMortemCard";
 
 export function MissionsSubView() {
   const { pendingMissionDraft, setPendingMissionDraft } = useUiStore();
@@ -212,6 +213,14 @@ export function MissionsSubView() {
           )}
         </div>
       </section>
+
+      {/* Red-Team Adversarial Pre-Mortem */}
+      <RedTeamPreMortemCard
+        missionId={activeMission?.id}
+        clipId={activeMission?.activeClipId || undefined}
+        draftBrief={activeMission?.prompt || prompt}
+        niche={activeMission?.nicheFocus || nicheFocus}
+      />
 
       {/* Active Mission Control */}
       {activeMission ? (

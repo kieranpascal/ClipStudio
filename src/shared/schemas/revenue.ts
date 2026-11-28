@@ -114,6 +114,7 @@ export const updateDaemonConfigSchema = z.object({
 export const runDaemonNowSchema = z.object({
   forceThresholdOverride: z.boolean().optional().default(false),
   niche: z.string().trim().min(1).max(60).optional(),
+  runPreMortem: z.boolean().optional().default(false),
 });
 
 export const createDmTriggerSchema = z.object({

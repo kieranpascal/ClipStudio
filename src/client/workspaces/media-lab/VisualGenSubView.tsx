@@ -4,6 +4,7 @@ import type { AiLabBudgetSummary, AiLabMediaOutput, ClipRecord } from "../../../
 import { useAiLabImageMutation, useAiLabVideoMutation } from "../../api/mediaLab";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
+import { MotionCardSynthCard } from "./MotionCardSynthCard";
 
 export function VisualGenSubView({
   clips,
@@ -258,6 +259,8 @@ export function VisualGenSubView({
           </div>
         )}
       </section>
+
+      <MotionCardSynthCard activeClip={activeClip} />
     </div>
   );
 }

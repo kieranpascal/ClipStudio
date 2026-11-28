@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { runDaemonNowSchema, updateDaemonConfigSchema } from "../../../shared/schemas";
 import { sendOk, validateBody } from "../../middleware/validate";
+import { runRedTeamPreMortem } from "../brain/redTeamService";
 import {
   getDaemonConfig,
   listDaemonRuns,
@@ -30,7 +31,17 @@ export function createDaemonRouter(): Router {
       },
       "user"
     );
-    sendOk(res, { run }, 201);
+    const createdClipId =
+      typeof run.createdEntities?.clipId === "string" ? run.createdEntities.clipId : undefined;
+    const preMortem =
+      req.body.runPreMortem && createdClipId
+        ? await runRedTeamPreMortem(
+            { clipId: createdClipId, niche: req.body.niche },
+            "user",
+            req.auth?.user.id
+          )
+        : undefined;
+    sendOk(res, preMortem ? { run, preMortem } : { run }, 201);
   });
 
   router.get("/runs", (req, res) => {

@@ -5,6 +5,7 @@ import { applyPhase6Migrations } from "./migrationsPhase6";
 import { applyPhase7Migrations } from "./migrationsPhase7";
 import { applyPhase9aMigrations } from "./migrationsPhase9a";
 import { applyPhase9b5Migrations } from "./migrationsPhase9b5";
+import { applyPhase10aMigrations } from "./migrationsPhase10a";
 
 export function runMigrations(sqliteInstance: Database.Database = defaultSqlite): {
   migrationId: string;
@@ -36,5 +37,6 @@ export function runMigrations(sqliteInstance: Database.Database = defaultSqlite)
   applyPhase7Migrations(sqliteInstance);
   applyPhase9aMigrations(sqliteInstance);
   applyPhase9b5Migrations(sqliteInstance);
+  applyPhase10aMigrations(sqliteInstance);
   return { migrationId, newlyApplied };
 }

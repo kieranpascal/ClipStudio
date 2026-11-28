@@ -13,6 +13,7 @@ import {
   updateDmTriggerSchema,
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { getMorningCeoBriefing } from "./briefingService";
 import {
   createDmTrigger,
   deleteDmTrigger,
@@ -39,6 +40,10 @@ const idParamSchema = z.object({ id: z.string().trim().min(1) });
 
 export function createRevenueRouter(): Router {
   const router = Router();
+
+  router.get("/briefing", (_req, res) => {
+    sendOk(res, getMorningCeoBriefing());
+  });
 
   router.get("/ev-matrix", (req, res) => {
     const parsed = evMatrixQuerySchema.safeParse(req.query);

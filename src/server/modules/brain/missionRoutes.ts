@@ -14,6 +14,7 @@ import {
   startMission,
   updateMissionConfig,
 } from "./missionEngine";
+import { runRedTeamPreMortem } from "./redTeamService";
 
 const missionIdParamSchema = z.object({
   id: z.string().trim().min(1).max(120),
@@ -41,7 +42,20 @@ export function createMissionsRouter(): Router {
   router.post("/start", validateBody(startMissionSchema), async (req, res, next) => {
     try {
       const result = await startMission(req.body, req.auth?.user.id);
-      sendOk(res, result, 201);
+      const preMortem = req.body.runPreMortem
+        ? await runRedTeamPreMortem(
+            {
+              missionId: result.mission.id,
+              clipId: result.mission.activeClipId || undefined,
+              draftBrief: req.body.prompt,
+              niche: req.body.nicheFocus,
+              platform: req.body.platform,
+            },
+            "mission",
+            req.auth?.user.id
+          )
+        : undefined;
+      sendOk(res, preMortem ? { ...result, preMortem } : result, 201);
     } catch (err) {
       next(err);
     }

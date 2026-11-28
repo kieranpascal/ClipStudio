@@ -3,6 +3,7 @@ import { z } from "zod";
 import { copilotChatSchema, resolveApprovalSchema } from "../../../shared/schemas";
 import { invokeTool, listMcpToolSchemas } from "../../ai/toolRegistry";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { createBrainApexRouter } from "./apexBrainRoutes";
 import { createMissionsRouter } from "./missionRoutes";
 import { createPlaybookRouter } from "./playbookRoutes";
 import {
@@ -100,6 +101,7 @@ export function createBrainRouter(): Router {
   );
 
   router.use(createPlaybookRouter());
+  router.use(createBrainApexRouter());
   router.use("/missions", createMissionsRouter());
 
   return router;

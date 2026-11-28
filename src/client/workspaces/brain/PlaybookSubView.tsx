@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { PlaybookDomain, PlaybookRuleRecord, PlaybookRuleStatus } from "../../../shared/types";
 import { useCreatePlaybookRuleMutation, useDeletePlaybookRuleMutation, useMergePlaybookRulesMutation, usePatchPlaybookRuleMutation, usePlaybookRules } from "../../api/playbook";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
+import { CausalPlaybookPacksCard } from "./CausalPlaybookPacksCard";
 import { PlaybookLineageDrawer } from "./PlaybookLineageDrawer";
 import { PromptPreviewDrawer } from "./PromptPreviewDrawer";
 
@@ -92,6 +93,7 @@ export function PlaybookSubView() {
 
   return (
     <div className="p-5 space-y-5">
+      <CausalPlaybookPacksCard />
       {/* Add Rule + Filter Toolbar */}
       <section className="rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] p-4 space-y-3">
         <StudioSectionHeader

@@ -21,6 +21,7 @@ import {
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
+import { BeatBrollMatcherCard } from "./BeatBrollMatcherCard";
 
 const PRESET_QUERIES = [
   { label: "Neon City + Shock Memes", query: "neon night city chase and shock reaction meme", niche: "gaming" },
@@ -243,6 +244,8 @@ export function AssetVaultSubView({
             </div>
           )}
         </div>
+
+        <BeatBrollMatcherCard activeClip={activeClip} />
       </section>
 
       <aside className="xl:col-span-4 space-y-3">

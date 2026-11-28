@@ -3,9 +3,11 @@ import { z } from "zod";
 import {
   assetDiscoverSchema,
   injectVaultAssetSchema,
+  matchBeatsRequestSchema,
   saveVaultAssetSchema,
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { matchScriptBeatsToAssets } from "./beatMatcherService";
 import {
   deleteVaultAsset,
   discoverPublicAssets,
@@ -68,6 +70,20 @@ export function createAssetsRouter(): Router {
           "INJECT_FAILED",
           err instanceof Error ? err.message : "Failed to inject asset"
         );
+      }
+    }
+  );
+
+  router.post(
+    "/match-beats",
+    validateBody(matchBeatsRequestSchema),
+    (req, res) => {
+      try {
+        const result = matchScriptBeatsToAssets(req.body, "user", req.auth?.user.id);
+        sendOk(res, result);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Beat matching failed";
+        sendError(res, msg === "CLIP_NOT_FOUND" ? 404 : 400, "BEAT_MATCH_FAILED", msg);
       }
     }
   );

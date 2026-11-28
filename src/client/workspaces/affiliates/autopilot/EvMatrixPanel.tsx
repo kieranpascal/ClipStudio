@@ -1,4 +1,4 @@
-import { Gem, Loader2, Play, Sparkles } from "lucide-react";
+import { Clock, Gem, Loader2, Play, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useEvMatrixQuery, useExecuteEvPlayMutation } from "../../../api/revenue";
 import { StudioSectionHeader } from "../../../components/chrome/StudioChrome";
@@ -94,6 +94,27 @@ export function EvMatrixPanel() {
                       <span className="px-1.5 py-0.5 rounded-[2px] bg-sky-500/15 text-sky-600 dark:text-sky-400 font-semibold inline-flex items-center gap-1">
                         <Gem className="w-3 h-3" />
                         <span>HIDDEN GEM</span>
+                      </span>
+                    )}
+                    {play.windowStatus && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-[2px] font-semibold inline-flex items-center gap-1 ${
+                          play.windowStatus === "expired_skip"
+                            ? "bg-[#E1392B]/15 text-[#E1392B]"
+                            : play.windowStatus === "closing_fast"
+                              ? "bg-amber-500/15 text-amber-700 dark:text-[#F59E0B]"
+                              : "bg-emerald-500/15 text-emerald-700 dark:text-[#10B981]"
+                        }`}
+                      >
+                        <Clock className="w-2.5 h-2.5" />
+                        <span>
+                          {play.windowStatus === "expired_skip"
+                            ? "EXPIRED · SKIP"
+                            : play.windowStatus === "closing_fast"
+                              ? `CLOSING ${play.peakWindowRemainingHours ?? 0}H`
+                              : `PRIME ${play.peakWindowRemainingHours ?? 0}H`}
+                        </span>
+                        <span className="opacity-75">· t½ {play.decayHalfLifeHours ?? 48}h</span>
                       </span>
                     )}
                     <span className="text-slate-500">CONF {play.confidenceScore}%</span>

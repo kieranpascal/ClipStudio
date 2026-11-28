@@ -166,12 +166,49 @@ export function computeEvMatrix(opts?: {
         pDistribution * estViews * (cappedBountyCpmUsd / 1000)
       );
 
-      const expectedValueUsd = round2(
+      const rawExpectedValueUsd = round2(
         adRevenueComponentUsd +
           directCtaComponentUsd +
           ltvOptInComponentUsd +
           bountyComponentUsd
       );
+
+      // Phase 10A Opportunity Half-Life & Decay Clock modeling
+      const offerDecay = Number(offer.trendDecayHours ?? 0);
+      const decayHalfLifeHours =
+        offerDecay > 0
+          ? offerDecay
+          : offer.track === "evergreen_recurring"
+            ? 720
+            : offer.track === "clipping_bounty"
+              ? 120
+              : sig.signalType === "industry_news" || sig.signalType === "trend_pulse"
+                ? 30
+                : 48;
+      const sigCreatedMs = Date.parse(sig.createdAt || "") || Date.now();
+      const ageHours = round2(Math.max(0, (Date.now() - sigCreatedMs) / 3_600_000));
+      const productionLeadHours = offer.track === "clipping_bounty" ? 5 : 3.5;
+      const peakWindowRemainingHours = round2(Math.max(0, decayHalfLifeHours * 1.5 - ageHours));
+      const windowStatus: EvMatrixPlay["windowStatus"] =
+        peakWindowRemainingHours <= productionLeadHours
+          ? "expired_skip"
+          : peakWindowRemainingHours <= Math.max(18, productionLeadHours * 3)
+            ? "closing_fast"
+            : "prime_window";
+      const decayPenaltyMultiplier =
+        decayHalfLifeHours >= 336
+          ? 1
+          : windowStatus === "expired_skip"
+            ? 0.25
+            : round2(
+                clamp(
+                  Math.exp((-Math.LN2 * (ageHours + productionLeadHours)) / decayHalfLifeHours),
+                  0.35,
+                  1
+                )
+              );
+
+      const expectedValueUsd = round2(rawExpectedValueUsd * decayPenaltyMultiplier);
       const evPer1kViewsUsd = round2((expectedValueUsd / Math.max(1, estViews)) * 1000);
       const playCategory =
         offer.track === "evergreen_recurring"
@@ -179,7 +216,9 @@ export function computeEvMatrix(opts?: {
           : "quick_trend_cpa_bounty";
 
       const isHiddenGem =
-        evPer1kViewsUsd >= 18 && (gapScore >= 72 || estViews <= medianClipViews * 1.15);
+        evPer1kViewsUsd >= 18 &&
+        windowStatus !== "expired_skip" &&
+        (gapScore >= 72 || estViews <= medianClipViews * 1.15);
       const hiddenGemReason = isHiddenGem
         ? `High $${evPer1kViewsUsd.toFixed(2)} EV/1k views with low competition (gap ${gapScore}/100) — beats vanity-view chasing.`
         : null;
@@ -208,8 +247,14 @@ export function computeEvMatrix(opts?: {
         bountyId: matchingBounty?.id ?? null,
         bountyBrandName: matchingBounty?.brandName ?? null,
         expectedValueUsd,
+        rawExpectedValueUsd,
         evPer1kViewsUsd,
         confidenceScore,
+        decayHalfLifeHours,
+        peakWindowRemainingHours,
+        productionLeadHours,
+        decayPenaltyMultiplier,
+        windowStatus,
         isHiddenGem,
         hiddenGemReason,
         suggestedHookAngle: `Open with "${sig.title.slice(0, 52)}" → proof → ${offer.partnerName} (${offer.offerHook.slice(0, 48)})`,
@@ -226,7 +271,7 @@ export function computeEvMatrix(opts?: {
           directCtaComponentUsd,
           ltvOptInComponentUsd,
           bountyComponentUsd,
-          formulaSummary: `P(${pDistribution}) × ${estViews.toLocaleString()} views × ($${adRpmUsd}/1k + ${(directCtr * 100).toFixed(1)}%×$${liveEpc.toFixed(2)} + ${(dmOrLpOptInRate * 100).toFixed(2)}%×$${effective12mLtvUsd} + $${cappedBountyCpmUsd}/1k bounty)`,
+          formulaSummary: `P(${pDistribution}) × ${estViews.toLocaleString()} views × ($${adRpmUsd}/1k + ${(directCtr * 100).toFixed(1)}%×$${liveEpc.toFixed(2)} + ${(dmOrLpOptInRate * 100).toFixed(2)}%×$${effective12mLtvUsd} + $${cappedBountyCpmUsd}/1k bounty) × ${decayPenaltyMultiplier}x decay`,
         },
       });
     }

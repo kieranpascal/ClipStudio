@@ -11,6 +11,7 @@ import { db } from "../db/client";
 import { approvalGates } from "../db/schema";
 import { writeAuditLog } from "../modules/auth/audit";
 import { AFFILIATE_TOOL_DEFINITIONS } from "./tools/affiliateTools";
+import { APEX_INTEL_TOOL_DEFINITIONS } from "./tools/apexIntelTools";
 import { BRAIN_TOOL_DEFINITIONS } from "./tools/brainTools";
 import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
 import { EXPERIMENT_TOOL_DEFINITIONS } from "./tools/experimentTools";
@@ -32,6 +33,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...EXPERIMENT_TOOL_DEFINITIONS,
   ...MEDIA_DISTRIBUTION_TOOL_DEFINITIONS,
   ...REVENUE_TOOL_DEFINITIONS,
+  ...APEX_INTEL_TOOL_DEFINITIONS,
   ...SYSTEM_TOOL_DEFINITIONS,
 };
 
