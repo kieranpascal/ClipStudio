@@ -5,3 +5,5 @@ export * from "./brain";
 export * from "./missions";
 export * from "./research";
 export * from "./studio";
+export * from "./affiliates";
+export * from "./funnels";

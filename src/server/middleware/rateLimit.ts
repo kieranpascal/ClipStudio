@@ -41,3 +41,17 @@ export const webhookRateLimiter = rateLimit({
     },
   },
 });
+
+export const publicRedirectRateLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 120,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: {
+      code: "RATE_LIMITED",
+      message: "Too many public funnel requests.",
+    },
+  },
+});

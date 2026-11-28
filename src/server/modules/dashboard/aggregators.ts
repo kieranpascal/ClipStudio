@@ -25,6 +25,7 @@ import type {
   approvalGates,
   attributionEvents,
   backupsManifest,
+  clippingBounties,
   cloakedLinks,
   emailDeliveries,
   emailSequences,
@@ -98,6 +99,7 @@ export function buildMoneySection(input: {
   isForecast: boolean;
   clipsCount: number;
   offerRows: Array<typeof affiliateOffers.$inferSelect>;
+  bountyRows?: Array<typeof clippingBounties.$inferSelect>;
   linkRows: Array<typeof cloakedLinks.$inferSelect>;
   lpRows: Array<typeof landingPages.$inferSelect>;
   subscriberRows: Array<typeof subscribers.$inferSelect>;
@@ -117,7 +119,7 @@ export function buildMoneySection(input: {
     optinRatePct: number;
   };
 } {
-  const { isForecast, clipsCount, offerRows, linkRows, lpRows, subscriberRows, sequenceRows, deliveryRows, sponsorRows, relevantEvents } = input;
+  const { isForecast, clipsCount, offerRows, bountyRows = [], linkRows, lpRows, subscriberRows, sequenceRows, deliveryRows, sponsorRows, relevantEvents } = input;
   const linkClicks = relevantEvents.filter((e) => e.eventType === "link_click").length;
   const lpViews = relevantEvents.filter((e) => e.eventType === "lp_view").length;
   const optins = relevantEvents.filter((e) => e.eventType === "email_optin").length;
@@ -130,6 +132,7 @@ export function buildMoneySection(input: {
     (e) =>
       (e.eventType === "conversion_initial" ||
         e.eventType === "conversion_renewal" ||
+        e.eventType === "conversion_clawback" ||
         e.isRecurring) &&
       (!e.offerId || evergreenOfferIds.has(e.offerId) || e.isRecurring)
   );
@@ -153,7 +156,10 @@ export function buildMoneySection(input: {
     : 0;
 
   const totalBountyPoolUsd = Number(
-    quickAndBountyOffers.reduce((sum, o) => sum + (o.bountyPoolUsd || 0), 0).toFixed(2)
+    (
+      quickAndBountyOffers.reduce((sum, o) => sum + (o.bountyPoolUsd || 0), 0) +
+      bountyRows.reduce((sum, b) => sum + (b.totalBudgetUsd || 0), 0)
+    ).toFixed(2)
   );
 
   const forecastMonthlyMrrUsd = isForecast
@@ -198,8 +204,10 @@ export function buildMoneySection(input: {
         forecastMonthlyMrrUsd,
       },
       quickTrendAndBounties: {
-        offersCount: quickAndBountyOffers.length,
-        bountiesCount: quickAndBountyOffers.filter((o) => o.track === "clipping_bounty").length,
+        offersCount: quickAndBountyOffers.length + bountyRows.length,
+        bountiesCount:
+          quickAndBountyOffers.filter((o) => o.track === "clipping_bounty").length +
+          bountyRows.length,
         offers: quickAndBountyOffers,
         realRevenueUsd: quickRevenueUsd,
         cpaAndBountyConversions: cpaBountyEvents.length,

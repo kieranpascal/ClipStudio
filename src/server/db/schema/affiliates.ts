@@ -22,8 +22,26 @@ export const affiliateOffers = sqliteTable("affiliate_offers", {
   bountyCpmUsd: real("bounty_cpm_usd"),
   bountyMaxPayoutUsd: real("bounty_max_payout_usd"),
   bountyRequirementsJson: text("bounty_requirements_json", { mode: "json" }).$type<Record<string, unknown>>(),
+  commerceMetaJson: text("commerce_meta_json", { mode: "json" }).$type<Record<string, unknown>>(),
   status: text("status").notNull().default("active"),
   createdAt: text("created_at").notNull(),
+});
+
+export const clippingBounties = sqliteTable("clipping_bounties", {
+  id: text("id").primaryKey(),
+  brandName: text("brand_name").notNull(),
+  platform: text("platform").notNull().default("TikTok"),
+  cpmRateUsd: real("cpm_rate_usd").notNull().default(1.5),
+  totalBudgetUsd: real("total_budget_usd").notNull().default(5000),
+  maxPayoutPerClipUsd: real("max_payout_per_clip_usd").notNull().default(500),
+  requiredHashtagsOrLogo: text("required_hashtags_or_logo"),
+  complianceRules: text("compliance_rules"),
+  submittedClipUrlsJson: text("submitted_clip_urls_json", { mode: "json" }).$type<string[]>(),
+  verifiedViews: integer("verified_views").notNull().default(0),
+  earnedUsd: real("earned_usd").notNull().default(0),
+  status: text("status").notNull().default("active"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
 });
 
 export const emailSequences = sqliteTable("email_sequences", {
@@ -64,6 +82,7 @@ export const cloakedLinks = sqliteTable("cloaked_links", {
   defaultLpId: text("default_lp_id").references(() => landingPages.id, { onDelete: "set null" }),
   experimentId: text("experiment_id").references(() => experiments.id, { onDelete: "set null" }),
   subIdTemplate: text("sub_id_template"),
+  clickCount: integer("click_count").notNull().default(0),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: text("created_at").notNull(),
 });
@@ -92,7 +111,9 @@ export const emailSteps = sqliteTable("email_steps", {
   subjectB: text("subject_b"),
   bodyMarkdown: text("body_markdown").notNull(),
   ctaLinkId: text("cta_link_id"),
+  ctaLinkSlug: text("cta_link_slug"),
   experimentId: text("experiment_id"),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
 });
 
 export const emailDeliveries = sqliteTable("email_deliveries", {
@@ -106,10 +127,15 @@ export const emailDeliveries = sqliteTable("email_deliveries", {
   variantKey: text("variant_key").notNull().default("A"),
   transport: text("transport").notNull().default("sandbox"),
   status: text("status").notNull().default("queued"),
+  subject: text("subject"),
+  recipientEmail: text("recipient_email"),
   renderedHtml: text("rendered_html"),
+  renderedText: text("rendered_text"),
+  errorMessage: text("error_message"),
   openedAt: text("opened_at"),
   clickedAt: text("clicked_at"),
   sentAt: text("sent_at"),
+  createdAt: text("created_at"),
 });
 
 export const sponsorsAndMediakit = sqliteTable("sponsors_and_mediakit", {

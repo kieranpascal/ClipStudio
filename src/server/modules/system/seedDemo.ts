@@ -3,8 +3,11 @@ import type { SeedDemoResponse } from "../../../shared/types";
 import { db } from "../../db/client";
 import {
   affiliateOffers,
+  clippingBounties,
   clips,
   cloakedLinks,
+  emailSequences,
+  emailSteps,
   experimentArms,
   experiments,
   landingPages,
@@ -38,6 +41,9 @@ export function runIdempotentDemoSeed(userId?: string): SeedDemoResponse {
   const offerRes = db.insert(affiliateOffers).values(data.offers).onConflictDoNothing().run();
   const lpRes = db.insert(landingPages).values(data.landingPages).onConflictDoNothing().run();
   db.insert(cloakedLinks).values(data.cloakedLinks).onConflictDoNothing().run();
+  db.insert(clippingBounties).values(data.clippingBounties).onConflictDoNothing().run();
+  db.insert(emailSequences).values(data.emailSequences).onConflictDoNothing().run();
+  db.insert(emailSteps).values(data.emailSteps).onConflictDoNothing().run();
   const expRes = db.insert(experiments).values(data.experiments).onConflictDoNothing().run();
   db.insert(experimentArms).values(data.arms).onConflictDoNothing().run();
   const ruleRes = db.insert(playbookRules).values(data.playbookRules).onConflictDoNothing().run();

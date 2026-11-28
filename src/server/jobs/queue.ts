@@ -136,6 +136,30 @@ export class JobQueue {
     return started;
   }
 
+  async flushDueOnce(jobType?: JobType, limit = 25): Promise<number> {
+    const nowIso = new Date().toISOString();
+    const whereClause = jobType
+      ? and(eq(jobs.status, "queued"), eq(jobs.jobType, jobType), lte(jobs.runAfter, nowIso))
+      : and(eq(jobs.status, "queued"), lte(jobs.runAfter, nowIso));
+
+    const candidates = this.dbInstance
+      .select()
+      .from(jobs)
+      .where(whereClause)
+      .orderBy(asc(jobs.runAfter))
+      .limit(limit)
+      .all();
+
+    let processed = 0;
+    for (const candidate of candidates) {
+      const claimed = this.claimJob(candidate.id, candidate.attempts + 1);
+      if (!claimed) continue;
+      await this.executeJob(claimed);
+      processed += 1;
+    }
+    return processed;
+  }
+
   private claimJob(id: string, nextAttempt: number): JobRecord | null {
     const now = new Date().toISOString();
     const res = this.dbInstance

@@ -11,36 +11,67 @@ import { jobQueue } from "./jobs/queue";
 import { jobScheduler } from "./jobs/scheduler";
 import { requireApiAuth } from "./middleware/auth";
 import { sendError, sendOk } from "./middleware/validate";
+import { createAffiliatesRouter } from "./modules/affiliates/routes";
+import {
+  createPublicRedirectRouter,
+  createWebhooksRouter,
+} from "./modules/affiliates/publicRoutes";
 import { bootstrapEnvSecrets } from "./modules/auth/envBootstrap";
 import { createAuthRouter } from "./modules/auth/routes";
 import { createBrainRouter } from "./modules/brain/routes";
 import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
+import { registerEmailJobHandlers } from "./modules/funnels/emailService";
+import {
+  createPublicFunnelsApiRouter,
+  createPublicLandingRouter,
+} from "./modules/funnels/publicRoutes";
+import { createFunnelsRouter } from "./modules/funnels/routes";
 import { createLongFormRouter } from "./modules/longform/routes";
 import {
   registerResearchJobHandlers,
   syncCrawlerSchedule,
 } from "./modules/research/crawlerService";
 import { createResearchRouter } from "./modules/research/routes";
+import {
+  createPublicMediaKitRouter,
+  createSponsorsRouter,
+} from "./modules/sponsors/routes";
 import { createStudioRouter } from "./modules/studio/routes";
 import { createSystemRouter } from "./modules/system/routes";
 import { createVodRouter } from "./modules/vod/routes";
 import { registerRenderJobHandlers } from "./render/ffmpegRenderer";
 
 export function createApp(): express.Express {
+  registerEmailJobHandlers();
   const app = express();
-  app.use(express.json({ limit: "2mb" }));
+  app.use(
+    express.json({
+      limit: "2mb",
+      verify: (req, _res, buf) => {
+        (req as unknown as { rawBody?: string }).rawBody = buf.toString("utf8");
+      },
+    })
+  );
+  app.use(express.urlencoded({ extended: false }));
 
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
-      version: "2.0.0-phase5",
+      version: "2.0.0-phase6",
       sqliteWalMode: isWalEnabled(),
       dbPath,
       timestamp: new Date().toISOString(),
     });
   });
+
+  // Public funnel routes (rate-limited, strict validation/HMAC guards)
+  app.use("/go", createPublicRedirectRouter());
+  app.use("/lp", createPublicLandingRouter());
+  app.use("/mediakit", createPublicMediaKitRouter());
+  app.use("/api/public", createPublicFunnelsApiRouter());
+  app.use("/api/webhooks", createWebhooksRouter());
 
   app.use("/api", requireApiAuth);
   app.use("/api/auth", createAuthRouter());
@@ -51,6 +82,9 @@ export function createApp(): express.Express {
   app.use("/api/dashboard", createDashboardRouter());
   app.use("/api/brain", createBrainRouter());
   app.use("/api/research", createResearchRouter());
+  app.use("/api/affiliates", createAffiliatesRouter());
+  app.use("/api/funnels", createFunnelsRouter());
+  app.use("/api/sponsors", createSponsorsRouter());
   app.use("/api/system", createSystemRouter());
 
   app.use("/api/{*splat}", (_req, res) => {
@@ -88,6 +122,7 @@ export async function startServer(): Promise<void> {
   });
   registerResearchJobHandlers();
   registerRenderJobHandlers();
+  registerEmailJobHandlers();
   syncCrawlerSchedule();
   syncSchedulerWithBrainPolicy();
 

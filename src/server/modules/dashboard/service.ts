@@ -18,6 +18,7 @@ import {
   approvalGates,
   attributionEvents,
   backupsManifest,
+  clippingBounties,
   clips,
   cloakedLinks,
   emailDeliveries,
@@ -52,6 +53,7 @@ export async function getDashboardSummary(
   const clipRows = db.select().from(clips).orderBy(desc(clips.updatedAt)).all();
   const longFormRows = db.select().from(longFormBlueprints).orderBy(desc(longFormBlueprints.updatedAt)).all();
   const offerRows = db.select().from(affiliateOffers).orderBy(desc(affiliateOffers.createdAt)).all();
+  const bountyRows = db.select().from(clippingBounties).orderBy(desc(clippingBounties.updatedAt)).all();
   const linkRows = db.select().from(cloakedLinks).all();
   const lpRows = db.select().from(landingPages).all();
   const subscriberRows = db.select().from(subscribers).all();
@@ -78,6 +80,7 @@ export async function getDashboardSummary(
     isForecast,
     clipsCount: clipRows.length,
     offerRows,
+    bountyRows,
     linkRows,
     lpRows,
     subscriberRows,

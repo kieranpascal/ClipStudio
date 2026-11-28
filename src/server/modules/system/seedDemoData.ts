@@ -155,6 +155,63 @@ export function buildSeedDatasets(now: string) {
         createdAt: now,
       },
     ],
+    clippingBounties: [
+      {
+        id: "demo_bty_01",
+        brandName: "Whop Creator Studio Bounty",
+        platform: "TikTok",
+        cpmRateUsd: 1.8,
+        totalBudgetUsd: 15000,
+        maxPayoutPerClipUsd: 1200,
+        requiredHashtagsOrLogo: "#ClipStudioPartner + corner logo",
+        complianceRules: "Duration >= 25s, organic commentary, upfront #ad disclosure",
+        submittedClipUrlsJson: ["https://example.com/clips/demo-bounty-1"],
+        verifiedViews: 145000,
+        earnedUsd: 261,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    emailSequences: [
+      {
+        id: "demo_seq_01",
+        name: "AI Retention Kit Welcome Drip",
+        niche: "tech-ai",
+        triggerLpId: "demo_lp_01",
+        linkedOfferId: "demo_offer_rec_01",
+        active: true,
+        createdAt: now,
+      },
+    ],
+    emailSteps: [
+      {
+        id: "demo_stp_01",
+        sequenceId: "demo_seq_01",
+        stepOrder: 0,
+        delayHours: 0,
+        subjectA: "Your 2026 Broadcast Retention Kit is inside",
+        subjectB: "Start here: 3-second hook checklist + partner credit",
+        bodyMarkdown:
+          "Here is your requested **2026 Broadcast Retention Kit**.\n\n- Audit your first 3 seconds\n- Link your pinned comment through /go/studio-kit",
+        ctaLinkId: "demo_go_01",
+        ctaLinkSlug: "studio-kit",
+        active: true,
+      },
+      {
+        id: "demo_stp_02",
+        sequenceId: "demo_seq_01",
+        stepOrder: 1,
+        delayHours: 48,
+        subjectA: "How creators turn 30s clips into recurring MRR",
+        subjectB: "The recurring LTV shift (vs one-time CPA)",
+        bodyMarkdown:
+          "Most channels stop at views. Pairing a Day-2 walkthrough with a recurring SaaS offer compounds 12-month LTV.",
+        ctaLinkId: "demo_go_01",
+        ctaLinkSlug: "studio-kit",
+        active: true,
+      },
+    ],
     experiments: [
       {
         id: "demo_exp_01",

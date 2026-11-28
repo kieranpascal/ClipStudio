@@ -9,6 +9,17 @@ export type PayoutModel =
 
 export type OfferStatus = "active" | "testing" | "paused" | "expired";
 
+export interface AffiliateCommerceMeta {
+  productTagChecklist: {
+    ytShoppingTagged: boolean;
+    tiktokShopTagged: boolean;
+    pinnedCommentAdded: boolean;
+  };
+  haloNotes?: string;
+  monthlyChurnPct?: number;
+  clawbackWindowDays?: number;
+}
+
 export interface AffiliateOfferRecord {
   id: string;
   partnerName: string;
@@ -30,8 +41,34 @@ export interface AffiliateOfferRecord {
   bountyCpmUsd: number | null;
   bountyMaxPayoutUsd: number | null;
   bountyRequirements: Record<string, unknown> | null;
+  commerceMeta?: AffiliateCommerceMeta | null;
+  clicksCount?: number;
+  conversionsCount?: number;
+  realRevenueUsd?: number;
   status: OfferStatus;
   createdAt: string;
+}
+
+export type ClippingBountyStatus = "active" | "paused" | "paid_out" | "expired";
+
+export interface ClippingBountyRecord {
+  id: string;
+  brandName: string;
+  platform: string;
+  cpmRateUsd: number;
+  totalBudgetUsd: number;
+  maxPayoutPerClipUsd: number;
+  requiredHashtagsOrLogo: string | null;
+  complianceRules: string | null;
+  submittedClipUrls: string[];
+  verifiedViews: number;
+  earnedUsd: number;
+  projectedPayoutUsd: number;
+  verifiedPayoutUsd: number;
+  remainingBudgetUsd: number;
+  status: ClippingBountyStatus;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CloakedLinkRecord {
@@ -42,8 +79,20 @@ export interface CloakedLinkRecord {
   defaultLpId: string | null;
   experimentId: string | null;
   subIdTemplate: string | null;
+  clickCount: number;
   active: boolean;
   createdAt: string;
+}
+
+export interface PostOptInMonetizationSlot {
+  enabled: boolean;
+  provider: "beehiiv" | "sparkloop" | "upsell";
+  headline: string;
+  description: string;
+  ctaLabel: string;
+  targetUrl: string;
+  estCpaUsd: number;
+  badgeText?: string;
 }
 
 export interface LandingPageRecord {
@@ -57,9 +106,11 @@ export interface LandingPageRecord {
   ctaButtonText: string;
   linkedOfferId: string | null;
   linkedSequenceId: string | null;
-  postOptinSlot: Record<string, unknown> | null;
+  postOptinSlot: PostOptInMonetizationSlot | Record<string, unknown> | null;
   experimentId: string | null;
   disclosureText: string | null;
+  viewsCount?: number;
+  optinsCount?: number;
   active: boolean;
   createdAt: string;
 }
@@ -75,6 +126,124 @@ export interface SubscriberRecord {
   status: "active" | "unsubscribed" | "bounced";
   unsubscribeToken: string;
   createdAt: string;
+}
+
+export interface EmailStepRecord {
+  id: string;
+  sequenceId: string;
+  stepOrder: number;
+  delayHours: number;
+  delayDays: number;
+  subjectA: string;
+  subjectB: string | null;
+  bodyMarkdown: string;
+  ctaLinkId: string | null;
+  ctaLinkSlug: string | null;
+  experimentId: string | null;
+  active: boolean;
+}
+
+export interface EmailSequenceRecord {
+  id: string;
+  name: string;
+  niche: string | null;
+  triggerLpId: string | null;
+  linkedOfferId: string | null;
+  active: boolean;
+  createdAt: string;
+  steps: EmailStepRecord[];
+}
+
+export type EmailDeliveryStatus =
+  | "queued"
+  | "sandbox_rendered"
+  | "sent"
+  | "sandbox_logged"
+  | "failed"
+  | "skipped_unsubscribed";
+
+export interface EmailDeliveryRecord {
+  id: string;
+  subscriberId: string;
+  stepId: string;
+  variantKey: "A" | "B";
+  transport: "sandbox" | "smtp" | "resend" | "brevo";
+  status: EmailDeliveryStatus;
+  subject: string | null;
+  recipientEmail: string | null;
+  renderedHtml: string | null;
+  renderedText: string | null;
+  errorMessage: string | null;
+  openedAt: string | null;
+  clickedAt: string | null;
+  sentAt: string | null;
+  createdAt: string | null;
+}
+
+export interface EmailSettingsConfig {
+  liveEmailSendingEnabled: boolean;
+  provider: "sandbox" | "smtp" | "resend" | "brevo";
+  fromName: string;
+  fromEmail: string;
+  replyTo: string | null;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+}
+
+export interface SponsorDealDetail {
+  deliverables?: string[];
+  invoiceStatus?: "draft" | "sent" | "paid" | "overdue";
+  burnRateCtrPer100Usd?: number;
+  linkedClipIds?: string[];
+  notes?: string;
+}
+
+export interface MediaKitConfig {
+  creatorName: string;
+  handle: string;
+  tagline: string;
+  niche: string;
+  contactEmail: string;
+  basePostRateUsd: number;
+  usageRightsPct: number;
+  exclusivityPct: number;
+  bundlePostsCount: number;
+  bundleDiscountPct: number;
+  featuredNiches: string[];
+}
+
+export interface MediaKitLivePayload {
+  config: MediaKitConfig;
+  metrics: {
+    totalClips: number;
+    publishedClips: number;
+    totalClipViews: number;
+    totalLinkClicks: number;
+    totalLpViews: number;
+    totalSubscribers: number;
+    totalConversions: number;
+    liveAttributedRevenueUsd: number;
+    activePartnersCount: number;
+  };
+  rateCard: {
+    singlePostUsd: number;
+    withUsageRightsUsd: number;
+    withExclusivityUsd: number;
+    fullBuyoutUsd: number;
+    bundleTotalUsd: number;
+    bundlePerPostUsd: number;
+    bundleSavingsUsd: number;
+  };
+  activeSponsors: Array<{
+    id: string;
+    brand: string;
+    niche: string | null;
+    dealModel: string | null;
+    status: string;
+  }>;
+  generatedAt: string;
 }
 
 export interface SponsorMediaKitRecord {

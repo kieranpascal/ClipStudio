@@ -21,6 +21,56 @@ export function resolveIntentTool(
       ? screenContext.selectedEntityId
       : latestClip?.id;
 
+  if (/\b(bounty|clipping pool|whop|content rewards)\b/.test(lower)) {
+    return {
+      toolName: "create_clipping_bounty",
+      args: {
+        brandName: screenContext.selectedEntityLabel || "Creator Bounty Pool",
+        platform: "TikTok",
+        cpmRateUsd: 1.8,
+        totalBudgetUsd: 5000,
+        maxPayoutPerClipUsd: 500,
+        status: "paused",
+      },
+    };
+  }
+
+  if (/\b(coupon|promo code|redeem)\b/.test(lower)) {
+    return {
+      toolName: "log_coupon_conversion",
+      args: {
+        offerId: screenContext.selectedEntityId || "demo_offer_rec_01",
+        couponCode: "CREATOR20",
+        amountUsd: 29,
+      },
+    };
+  }
+
+  if (/\b(sponsor deal|sponsorship|media kit)\b/.test(lower)) {
+    return {
+      toolName: "create_sponsor_deal",
+      args: {
+        brand: screenContext.selectedEntityLabel || "Prospective Brand Partner",
+        status: "prospect",
+        estMonthlyUsd: 1800,
+      },
+    };
+  }
+
+  if (/\b(affiliate|recurring offer|amazon asin|tiktok shop)\b/.test(lower)) {
+    return {
+      toolName: "create_affiliate_offer",
+      args: {
+        partnerName: screenContext.selectedEntityLabel || "Creator Partner Offer",
+        track: "evergreen_recurring",
+        payoutModel: "monthly_recurring",
+        offerHook: "25% recurring creator discount",
+        destinationUrl: "https://example.com/partner",
+        status: "testing",
+      },
+    };
+  }
+
   if (/\b(publish|go live|schedule clip|post clip)\b/.test(lower)) {
     return {
       toolName: "publish_clip_live",

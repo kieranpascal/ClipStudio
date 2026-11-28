@@ -10,6 +10,7 @@ export const workspaceConfigKeySchema = z.enum([
   "compute_routing",
   "remote_bridge",
   "ai_director_policy",
+  "email_settings",
 ]);
 
 export const workspaceConfigPutSchema = z.object({
@@ -23,6 +24,7 @@ export const enqueueJobSchema = z.object({
     "carousel_render",
     "tts_master",
     "email_send",
+    "email_drip_send",
     "knowledge_crawl",
     "self_learn_cycle",
     "backup_snapshot",

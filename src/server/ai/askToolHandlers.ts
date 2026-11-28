@@ -4,11 +4,16 @@ import { db } from "../db/client";
 import {
   clips,
   cloakedLinks,
+  emailDeliveries,
+  emailSequences,
+  emailSteps,
   experiments,
   landingPages,
   playbookRules,
+  subscribers,
 } from "../db/schema";
 import { jobQueue } from "../jobs/queue";
+import { getEmailSettings } from "../modules/funnels/emailTransport";
 import type { ToolExecutionResult } from "./autoToolHandlers";
 
 export async function runPublishClipLive(args: {
@@ -50,17 +55,74 @@ export async function runSendEmailBroadcast(args: {
   audienceTag?: string;
   sandboxMode?: boolean;
 }): Promise<ToolExecutionResult> {
-  const job = jobQueue.enqueue({
-    jobType: "email_send",
-    payload: {
-      subject: args.subject,
-      audienceTag: args.audienceTag || "all_active",
-      sandboxMode: args.sandboxMode ?? true,
-    },
-  });
+  const settings = getEmailSettings();
+  const useSandbox = args.sandboxMode ?? !settings.liveEmailSendingEnabled;
+  const activeSubs = db
+    .select()
+    .from(subscribers)
+    .where(eq(subscribers.status, "active"))
+    .all()
+    .filter((s) => {
+      if (!args.audienceTag || args.audienceTag === "all_active") return true;
+      return Array.isArray(s.tagsJson) && s.tagsJson.includes(args.audienceTag);
+    });
+
+  const now = new Date().toISOString();
+  const seqId = `seq_bc_${Date.now().toString(36)}`;
+  const stepId = `stp_bc_${Date.now().toString(36)}`;
+
+  if (activeSubs.length > 0) {
+    db.insert(emailSequences)
+      .values({
+        id: seqId,
+        name: `Broadcast: ${args.subject.slice(0, 60)}`,
+        active: true,
+        createdAt: now,
+      })
+      .run();
+    db.insert(emailSteps)
+      .values({
+        id: stepId,
+        sequenceId: seqId,
+        stepOrder: 0,
+        delayHours: 0,
+        subjectA: args.subject,
+        bodyMarkdown: `${args.subject}\n\nSent via ClipStudio Broadcast Dispatch.`,
+        active: true,
+      })
+      .run();
+
+    for (const sub of activeSubs.slice(0, 100)) {
+      const deliveryId = `dlv_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+      db.insert(emailDeliveries)
+        .values({
+          id: deliveryId,
+          subscriberId: sub.id,
+          stepId,
+          variantKey: "A",
+          transport: useSandbox ? "sandbox" : settings.provider,
+          status: "queued",
+          subject: args.subject,
+          recipientEmail: sub.email,
+          createdAt: now,
+        })
+        .run();
+      jobQueue.enqueue({
+        jobType: "email_drip_send",
+        payload: { deliveryId, forceSandbox: useSandbox },
+      });
+    }
+    await jobQueue.flushDueOnce("email_drip_send", 100);
+  }
+
   return {
-    summary: `Queued email broadcast job ${job.id} ("${args.subject}", sandbox=${args.sandboxMode ?? true}).`,
-    output: { jobId: job.id, subject: args.subject, status: job.status },
+    summary: `Broadcast "${args.subject}" processed for ${activeSubs.length} subscriber(s) (sandbox=${useSandbox}).`,
+    output: {
+      subject: args.subject,
+      recipientsCount: activeSubs.length,
+      sandboxMode: useSandbox,
+      transport: useSandbox ? "sandbox" : settings.provider,
+    },
   };
 }
 

@@ -10,12 +10,34 @@ export function MoneyAffiliatesLens({
   data: DashboardSummaryResponse;
   compact: boolean;
 }) {
-  const { setSelectedEntity } = useUiStore();
-  const { evergreen, quickTrendAndBounties, funnelMetrics, attributionFlow } = data.money;
+  const { setSelectedEntity, setActiveWorkspace } = useUiStore();
+  const { evergreen, quickTrendAndBounties, funnelMetrics, attributionFlow, sponsors } = data.money;
   const pad = compact ? "p-3" : "p-4";
 
   return (
     <div className={`${compact ? "p-3.5 space-y-3.5" : "p-5 space-y-5"} flex-1`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] text-xs">
+        <span className="font-mono text-[11px] text-slate-500">
+          LIVE SQLITE MONETIZATION · {sponsors.filter((s) => s.recordType === "sponsor_deal").length} SPONSOR DEALS · {quickTrendAndBounties.bountiesCount} BOUNTY POOLS
+        </span>
+        <div className="flex items-center gap-2">
+          <a
+            href="/mediakit"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-7 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] font-mono text-[11px] inline-flex items-center hover:border-[#10B981]"
+          >
+            /mediakit
+          </a>
+          <button
+            type="button"
+            onClick={() => setActiveWorkspace("affiliates")}
+            className="h-7 px-3 rounded-xs bg-[#E1392B] text-white text-[11px] font-semibold hover:bg-[#c83024]"
+          >
+            Open Affiliates &amp; Funnels Desk
+          </button>
+        </div>
+      </div>
       {/* Dual-Track Revenue Split */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* Track 1: Evergreen Recurring / Yearly / Lifetime MRR & LTV */}

@@ -4,6 +4,7 @@ export type JobType =
   | "carousel_render"
   | "tts_master"
   | "email_send"
+  | "email_drip_send"
   | "knowledge_crawl"
   | "self_learn_cycle"
   | "backup_snapshot";
@@ -21,7 +22,8 @@ export type WorkspaceConfigKey =
   | "brand_presets"
   | "compute_routing"
   | "remote_bridge"
-  | "ai_director_policy";
+  | "ai_director_policy"
+  | "email_settings";
 
 export interface JobRecord {
   id: string;

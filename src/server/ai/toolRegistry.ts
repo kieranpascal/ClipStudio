@@ -9,6 +9,7 @@ import type {
 import { db } from "../db/client";
 import { approvalGates } from "../db/schema";
 import { writeAuditLog } from "../modules/auth/audit";
+import { AFFILIATE_TOOL_DEFINITIONS } from "./tools/affiliateTools";
 import { BRAIN_TOOL_DEFINITIONS } from "./tools/brainTools";
 import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
 import { RESEARCH_TOOL_DEFINITIONS } from "./tools/researchTools";
@@ -22,6 +23,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...BRAIN_TOOL_DEFINITIONS,
   ...RESEARCH_TOOL_DEFINITIONS,
   ...STUDIO_TOOL_DEFINITIONS,
+  ...AFFILIATE_TOOL_DEFINITIONS,
 };
 
 export function listToolSpecs(): ToolSpecSummary[] {
