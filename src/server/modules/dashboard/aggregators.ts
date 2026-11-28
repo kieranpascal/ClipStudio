@@ -301,7 +301,9 @@ export function buildSplitTestSection(
     experiments: mapped,
     stageBreakdown,
     totalRunning: experimentRows.filter((e) => e.status === "running").length,
-    totalWinnerLocked: experimentRows.filter((e) => e.status === "winner_locked").length,
+    totalWinnerLocked: experimentRows.filter(
+      (e) => e.status === "winner_locked" || e.status === "completed"
+    ).length,
     promotedCount: experimentRows.filter((e) => Boolean(e.promotedRuleId)).length,
   };
 }

@@ -36,10 +36,26 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            'vendor-react': ['react', 'react-dom', 'zustand', '@tanstack/react-query'],
-            'vendor-charts': ['recharts', 'd3'],
-            'vendor-icons': ['lucide-react'],
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return undefined;
+            if (
+              id.includes('node_modules/react/') ||
+              id.includes('node_modules/react-dom/') ||
+              id.includes('node_modules/zustand/') ||
+              id.includes('node_modules/@tanstack/react-query/')
+            ) {
+              return 'vendor-react';
+            }
+            if (id.includes('node_modules/lucide-react/')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('node_modules/d3') || id.includes('node_modules/victory-vendor/')) {
+              return 'vendor-d3';
+            }
+            if (id.includes('node_modules/recharts/')) {
+              return 'vendor-charts';
+            }
+            return undefined;
           },
         },
       },

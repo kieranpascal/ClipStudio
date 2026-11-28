@@ -42,6 +42,8 @@ export const publicOptInSchema = z.object({
   firstName: z.string().trim().max(80).optional(),
   sourceClipId: z.string().trim().max(120).optional(),
   sourceLinkId: z.string().trim().max(120).optional(),
+  experimentId: z.string().trim().max(120).optional(),
+  armId: z.string().trim().max(120).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
 });
 

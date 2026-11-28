@@ -7,3 +7,4 @@ export * from "./research";
 export * from "./studio";
 export * from "./affiliates";
 export * from "./funnels";
+export * from "./experiments";

@@ -35,6 +35,7 @@ import {
   trainingFeedback,
 } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
+import { promoteExperimentWinnerToSelfMem } from "../experiments/service";
 import {
   buildAiBrainSection,
   buildMoneySection,
@@ -318,64 +319,12 @@ export function promoteExperimentWinner(
   input: { armId?: string; ruleText?: string },
   userId?: string
 ): { experimentId: string; winnerArmId: string; ruleId: string; ruleText: string } | null {
-  const exp = db.select().from(experiments).where(eq(experiments.id, experimentId)).get();
-  if (!exp) return null;
-
-  const arms = db.select().from(experimentArms).where(eq(experimentArms.experimentId, experimentId)).all();
-  let winningArm = input.armId ? arms.find((a) => a.id === input.armId) : undefined;
-  if (!winningArm && arms.length > 0) {
-    winningArm = [...arms].sort((a, b) => {
-      const rateA = a.impressions > 0 ? a.conversions / a.impressions : a.trafficWeightPct / 100;
-      const rateB = b.impressions > 0 ? b.conversions / b.impressions : b.trafficWeightPct / 100;
-      return rateB - rateA;
-    })[0];
-  }
-
-  const now = new Date().toISOString();
-  const ruleId = `pbr_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
-  const domainMap: Record<string, PlaybookDomain> = {
-    hook: "hook",
-    trial_reel: "hook",
-    cta_placement: "cta_placement",
-    landing_page: "landing_page",
-    cloaked_link: "affiliate_offer",
-    email_subject: "email_subject",
+  const res = promoteExperimentWinnerToSelfMem(experimentId, input, "user", userId);
+  if (!res) return null;
+  return {
+    experimentId,
+    winnerArmId: res.winnerArmId,
+    ruleId: res.ruleId,
+    ruleText: res.ruleText,
   };
-  const domain: PlaybookDomain = domainMap[exp.stage] || "hook";
-  const ruleText = input.ruleText || `[${exp.stage}] Winning arm "${winningArm?.label || exp.name}" (${exp.name})`;
-
-  db.insert(playbookRules)
-    .values({
-      id: ruleId,
-      domain,
-      niche: exp.niche,
-      platform: null,
-      ruleText,
-      isAntiPattern: false,
-      confidenceScore: Math.min(0.99, Math.max(0.75, (exp.confidencePct || 85) / 100)),
-      sampleSize: Math.max(1, winningArm?.impressions || 1),
-      liftPct: 0,
-      status: "proven_winner",
-      rationale: `Promoted from experiment "${exp.name}" (${exp.id})`,
-      supersedesId: null,
-      createdAt: now,
-      updatedAt: now,
-    })
-    .run();
-
-  db.update(experiments)
-    .set({ status: "winner_locked", winnerArmId: winningArm?.id ?? exp.winnerArmId, promotedRuleId: ruleId })
-    .where(eq(experiments.id, experimentId))
-    .run();
-
-  writeAuditLog({
-    actor: "user",
-    action: "experiment_winner_promoted",
-    entityType: "experiment",
-    entityId: experimentId,
-    status: "executed",
-    details: { winnerArmId: winningArm?.id ?? null, ruleId, ruleText, userId: userId ?? null },
-  });
-
-  return { experimentId, winnerArmId: winningArm?.id ?? "", ruleId, ruleText };
 }

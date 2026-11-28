@@ -18,9 +18,19 @@ import {
 import { jobQueue } from "../../jobs/queue";
 import { writeAuditLog } from "../auth/audit";
 import { normalizeSlug } from "../affiliates/urlSafety";
+import {
+  recordConversionForArm,
+  selectEmailStepSubjectWithExperiment,
+} from "../experiments/routingService";
 import { deliverEmail, getEmailSettings, renderEmailBodies } from "./emailTransport";
+import {
+  listSandboxInbox,
+  mapDeliveryRow,
+  queueSandboxDripDelivery,
+} from "./emailSandboxService";
 import { findLandingPageBySlug } from "./pagesService";
 
+export { listSandboxInbox };
 export {
   addSequenceStep,
   createSequence,
@@ -44,26 +54,6 @@ function mapSubscriberRow(row: typeof subscribers.$inferSelect): SubscriberRecor
     tags: Array.isArray(row.tagsJson) ? row.tagsJson : [],
     status: row.status as SubscriberRecord["status"],
     unsubscribeToken: row.unsubscribeToken,
-    createdAt: row.createdAt,
-  };
-}
-
-function mapDeliveryRow(row: typeof emailDeliveries.$inferSelect): EmailDeliveryRecord {
-  return {
-    id: row.id,
-    subscriberId: row.subscriberId,
-    stepId: row.stepId,
-    variantKey: (row.variantKey as "A" | "B") || "A",
-    transport: (row.transport as EmailDeliveryRecord["transport"]) || "sandbox",
-    status: row.status as EmailDeliveryRecord["status"],
-    subject: row.subject,
-    recipientEmail: row.recipientEmail,
-    renderedHtml: row.renderedHtml,
-    renderedText: row.renderedText,
-    errorMessage: row.errorMessage,
-    openedAt: row.openedAt,
-    clickedAt: row.clickedAt,
-    sentAt: row.sentAt,
     createdAt: row.createdAt,
   };
 }
@@ -181,6 +171,8 @@ export async function processPublicOptIn(
     firstName?: string;
     sourceClipId?: string;
     sourceLinkId?: string;
+    experimentId?: string;
+    armId?: string;
     tags?: string[];
   },
   baseUrl: string
@@ -237,6 +229,8 @@ export async function processPublicOptIn(
       .run();
   }
 
+  const resolvedExperimentId = input.experimentId || page.experimentId || null;
+  const resolvedArmId = input.armId || null;
   const optInEventId = `evt_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
   db.insert(attributionEvents)
     .values({
@@ -246,18 +240,22 @@ export async function processPublicOptIn(
       offerId: page.linkedOfferId,
       linkId: input.sourceLinkId || null,
       lpId: page.id,
-      experimentId: page.experimentId,
-      armId: null,
+      experimentId: resolvedExperimentId,
+      armId: resolvedArmId,
       subscriberId,
       platform: "landing_page",
       subIdRaw: normalizeSlug(page.slug),
       amountUsd: 0,
       isRecurring: false,
       isSimulated: false,
-      metadataJson: { email: normalizedEmail, slug: normalizeSlug(page.slug) },
+      metadataJson: { email: normalizedEmail, slug: normalizeSlug(page.slug), armId: resolvedArmId },
       occurredAt: now,
     })
     .run();
+
+  if (resolvedExperimentId && resolvedArmId) {
+    recordConversionForArm(resolvedExperimentId, resolvedArmId, 0);
+  }
 
   const targetSeq =
     (page.linkedSequenceId
@@ -277,19 +275,19 @@ export async function processPublicOptIn(
 
     for (const step of steps) {
       const deliveryId = `dlv_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
-      const variantKey: "A" | "B" = step.subjectB && Math.random() >= 0.5 ? "B" : "A";
+      const pickedSubject = selectEmailStepSubjectWithExperiment(step);
       const runAfter = new Date(Date.now() + Math.max(0, step.delayHours) * 3600_000).toISOString();
       db.insert(emailDeliveries)
         .values({
           id: deliveryId,
           subscriberId,
           stepId: step.id,
-          variantKey,
+          variantKey: pickedSubject.variantKey,
           transport: getEmailSettings().liveEmailSendingEnabled
             ? getEmailSettings().provider
             : "sandbox",
           status: "queued",
-          subject: variantKey === "B" && step.subjectB ? step.subjectB : step.subjectA,
+          subject: pickedSubject.subject,
           recipientEmail: normalizedEmail,
           createdAt: now,
         })
@@ -349,75 +347,7 @@ export async function sendTestDripToSandbox(input: {
   firstName?: string;
   baseUrl?: string;
 }): Promise<EmailDeliveryRecord> {
-  const seq = db.select().from(emailSequences).where(eq(emailSequences.id, input.sequenceId)).get();
-  if (!seq) throw new Error("SEQUENCE_NOT_FOUND");
-
-  const steps = db
-    .select()
-    .from(emailSteps)
-    .where(eq(emailSteps.sequenceId, seq.id))
-    .orderBy(asc(emailSteps.stepOrder))
-    .all();
-  const targetStep = input.stepId ? steps.find((s) => s.id === input.stepId) : steps[0];
-  if (!targetStep) throw new Error("STEP_NOT_FOUND");
-
-  const now = new Date().toISOString();
-  const email = input.recipientEmail.trim().toLowerCase();
-  let sub = db.select().from(subscribers).where(eq(subscribers.email, email)).get();
-  if (!sub) {
-    const id = `sub_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
-    db.insert(subscribers)
-      .values({
-        id,
-        email,
-        firstName: input.firstName || "Creator",
-        tagsJson: ["sandbox_test"],
-        status: "active",
-        unsubscribeToken: crypto.randomBytes(18).toString("hex"),
-        createdAt: now,
-      })
-      .run();
-    sub = db.select().from(subscribers).where(eq(subscribers.id, id)).get()!;
-  }
-
-  const deliveryId = `dlv_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
-  db.insert(emailDeliveries)
-    .values({
-      id: deliveryId,
-      subscriberId: sub.id,
-      stepId: targetStep.id,
-      variantKey: "A",
-      transport: "sandbox",
-      status: "queued",
-      subject: targetStep.subjectA,
-      recipientEmail: email,
-      createdAt: now,
-    })
-    .run();
-
-  const delivered = await processSingleEmailDelivery(deliveryId, {
-    baseUrl: input.baseUrl,
-    forceSandbox: true,
-  });
-  return delivered!;
-}
-
-export function listSandboxInbox(limit = 50): {
-  deliveries: EmailDeliveryRecord[];
-  settings: ReturnType<typeof getEmailSettings>;
-} {
-  const rows = db
-    .select()
-    .from(emailDeliveries)
-    .orderBy(desc(emailDeliveries.createdAt), desc(emailDeliveries.sentAt))
-    .limit(limit)
-    .all()
-    .map(mapDeliveryRow);
-
-  return {
-    deliveries: rows,
-    settings: getEmailSettings(),
-  };
+  return queueSandboxDripDelivery(input, processSingleEmailDelivery);
 }
 
 export function registerEmailJobHandlers(): void {

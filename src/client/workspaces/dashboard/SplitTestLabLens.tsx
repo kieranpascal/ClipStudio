@@ -1,6 +1,10 @@
-import { Award, FlaskConical, Sparkles } from "lucide-react";
+import { ArrowUpRight, Award, FlaskConical, RefreshCw, Sparkles } from "lucide-react";
 import type { DashboardSummaryResponse } from "../../../shared/types";
-import { usePromoteExperimentWinnerMutation } from "../../api/dashboard";
+import {
+  useExperimentsQuery,
+  usePromoteWinnerMutation,
+  useRebalanceExperimentMutation,
+} from "../../api/experiments";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -20,9 +24,43 @@ export function SplitTestLabLens({
   data: DashboardSummaryResponse;
   compact: boolean;
 }) {
-  const { setSelectedEntity } = useUiStore();
-  const promoteMutation = usePromoteExperimentWinnerMutation();
-  const { experiments, totalRunning, totalWinnerLocked, promotedCount } = data.splitTest;
+  const { setSelectedEntity, setActiveWorkspace, pushToast } = useUiStore();
+  const expQuery = useExperimentsQuery();
+  const promoteMutation = usePromoteWinnerMutation();
+  const rebalanceMutation = useRebalanceExperimentMutation();
+
+  const liveExperiments = expQuery.data?.experiments;
+  const experiments = liveExperiments ?? data.splitTest.experiments.map((e) => ({
+    ...e,
+    scope: "video_hook_ab" as const,
+    targetEntityType: null,
+    targetEntityId: null,
+    minSampleSize: 30,
+    minExplorationFloor: 5,
+    updatedAt: e.createdAt,
+    totalExposures: e.arms.reduce((s, a) => s + a.impressions, 0),
+    totalConversions: e.arms.reduce((s, a) => s + a.conversions, 0),
+    totalRevenueUsd: e.arms.reduce((s, a) => s + a.revenueUsd, 0),
+    pValue: null,
+    liftPct: 0,
+    leadingArmId: null,
+    sampleProgressPct: 0,
+    arms: e.arms.map((a, idx) => ({
+      ...a,
+      exposures: a.impressions,
+      conversionRatePct: a.impressions > 0 ? Number(((a.conversions / a.impressions) * 100).toFixed(1)) : 0,
+      winProbabilityPct: a.trafficWeightPct,
+      allocationWeight: a.trafficWeightPct,
+      liftPct: 0,
+      isControl: idx === 0,
+      isLeading: false,
+      isWinner: e.winnerArmId === a.id,
+    })),
+  }));
+
+  const totalRunning = expQuery.data?.summary.running ?? data.splitTest.totalRunning;
+  const totalWinnerLocked = expQuery.data?.summary.completed ?? data.splitTest.totalWinnerLocked;
+  const promotedCount = expQuery.data?.summary.promoted ?? data.splitTest.promotedCount;
   const pad = compact ? "p-3" : "p-4";
 
   return (
@@ -55,7 +93,17 @@ export function SplitTestLabLens({
           zone="action"
           title="Hook A/B, Landing Page Bandits, Link Splitters & Email Subject Tests"
           detail={`${experiments.length} experiments in SQLite`}
-          rightSlot={<FlaskConical className="w-4 h-4 text-[#E1392B]" />}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setActiveWorkspace("experiments")}
+              className="h-7 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-[11px] font-mono inline-flex items-center gap-1 hover:border-[#E1392B]"
+            >
+              <FlaskConical className="w-3.5 h-3.5 text-[#E1392B]" />
+              <span>Open Split-Test Lab</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </button>
+          }
         />
 
         <div className="space-y-3">
@@ -86,13 +134,30 @@ export function SplitTestLabLens({
                     <h4 className="font-display text-sm font-bold mt-1">{exp.name}</h4>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <div className="text-right">
-                      <div className="font-mono text-[10px] text-slate-500">CONFIDENCE</div>
+                      <div className="font-mono text-[10px] text-slate-500">CONFIDENCE · LIFT</div>
                       <div className="font-mono text-sm font-bold text-[#10B981] tabular-nums">
-                        {confidence.toFixed(1)}%
+                        {confidence.toFixed(1)}% · {exp.liftPct >= 0 ? "+" : ""}
+                        {exp.liftPct.toFixed(1)}%
                       </div>
                     </div>
+
+                    {exp.status === "running" && (
+                      <button
+                        type="button"
+                        disabled={rebalanceMutation.isPending}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          rebalanceMutation.mutate(exp.id);
+                        }}
+                        className="h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-xs font-medium inline-flex items-center gap-1 hover:border-[#10B981]"
+                      >
+                        <RefreshCw className="w-3 h-3 text-[#10B981]" />
+                        <span>Rebalance</span>
+                      </button>
+                    )}
+
                     {exp.promotedRuleId ? (
                       <span className="px-2.5 py-1 rounded-xs bg-emerald-500/15 text-[#10B981] font-mono text-[11px] font-semibold inline-flex items-center gap-1">
                         <Award className="w-3.5 h-3.5" />
@@ -102,9 +167,14 @@ export function SplitTestLabLens({
                       <button
                         type="button"
                         disabled={promoteMutation.isPending}
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
-                          promoteMutation.mutate({ experimentId: exp.id });
+                          const res = await promoteMutation.mutateAsync({ experimentId: exp.id });
+                          pushToast({
+                            title: "Winner promoted to SelfMem",
+                            detail: `Rule ${res.ruleId} added`,
+                            tone: "emerald",
+                          });
                         }}
                         className="h-8 px-3 rounded-xs bg-[#E1392B] text-white text-xs font-semibold hover:bg-[#c83024] inline-flex items-center gap-1.5 disabled:opacity-50"
                       >
@@ -115,14 +185,9 @@ export function SplitTestLabLens({
                   </div>
                 </div>
 
-                {/* Arms & Traffic Split Ratios */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {exp.arms.map((arm) => {
-                    const convRate =
-                      arm.impressions > 0
-                        ? ((arm.conversions / arm.impressions) * 100).toFixed(1)
-                        : "0.0";
-                    const isWinner = exp.winnerArmId === arm.id;
+                    const isWinner = arm.isWinner || (!exp.winnerArmId && arm.isLeading);
                     return (
                       <div
                         key={arm.id}
@@ -135,18 +200,18 @@ export function SplitTestLabLens({
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold truncate">{arm.label}</span>
                           <span className="font-mono text-[11px] font-bold tabular-nums">
-                            {arm.trafficWeightPct.toFixed(0)}% traffic
+                            {arm.allocationWeight.toFixed(1)}% · P(best) {arm.winProbabilityPct}%
                           </span>
                         </div>
                         <div className="h-1.5 rounded-[1px] bg-[#E2E8F0] dark:bg-[#080A0F] overflow-hidden">
                           <div
                             className={`h-full ${isWinner ? "bg-[#10B981]" : "bg-[#E1392B]"}`}
-                            style={{ width: `${Math.min(100, Math.max(4, arm.trafficWeightPct))}%` }}
+                            style={{ width: `${Math.min(100, Math.max(4, arm.allocationWeight))}%` }}
                           />
                         </div>
                         <div className="font-mono text-[10px] text-slate-500 flex items-center justify-between tabular-nums">
                           <span>
-                            {arm.impressions} imp · {arm.conversions} conv ({convRate}%)
+                            {arm.exposures} exp · {arm.conversions} conv ({arm.conversionRatePct}%)
                           </span>
                           <span>${arm.revenueUsd.toFixed(2)} rev</span>
                         </div>

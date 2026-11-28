@@ -22,6 +22,7 @@ import { createBrainRouter } from "./modules/brain/routes";
 import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
+import { createExperimentsRouter } from "./modules/experiments/routes";
 import { registerEmailJobHandlers } from "./modules/funnels/emailService";
 import {
   createPublicFunnelsApiRouter,
@@ -59,7 +60,7 @@ export function createApp(): express.Express {
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
-      version: "2.0.0-phase6",
+      version: "2.0.0-phase7",
       sqliteWalMode: isWalEnabled(),
       dbPath,
       timestamp: new Date().toISOString(),
@@ -85,6 +86,7 @@ export function createApp(): express.Express {
   app.use("/api/affiliates", createAffiliatesRouter());
   app.use("/api/funnels", createFunnelsRouter());
   app.use("/api/sponsors", createSponsorsRouter());
+  app.use("/api/experiments", createExperimentsRouter());
   app.use("/api/system", createSystemRouter());
 
   app.use("/api/{*splat}", (_req, res) => {

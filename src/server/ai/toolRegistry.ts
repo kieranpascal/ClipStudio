@@ -12,6 +12,7 @@ import { writeAuditLog } from "../modules/auth/audit";
 import { AFFILIATE_TOOL_DEFINITIONS } from "./tools/affiliateTools";
 import { BRAIN_TOOL_DEFINITIONS } from "./tools/brainTools";
 import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
+import { EXPERIMENT_TOOL_DEFINITIONS } from "./tools/experimentTools";
 import { RESEARCH_TOOL_DEFINITIONS } from "./tools/researchTools";
 import { STUDIO_TOOL_DEFINITIONS } from "./tools/studioTools";
 import type { ToolDefinition, ToolInvocationContext } from "./tools/types";
@@ -24,6 +25,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...RESEARCH_TOOL_DEFINITIONS,
   ...STUDIO_TOOL_DEFINITIONS,
   ...AFFILIATE_TOOL_DEFINITIONS,
+  ...EXPERIMENT_TOOL_DEFINITIONS,
 };
 
 export function listToolSpecs(): ToolSpecSummary[] {

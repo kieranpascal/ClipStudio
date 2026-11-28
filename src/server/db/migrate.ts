@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { sqlite as defaultSqlite } from "./client";
 import { SCHEMA_DDL_STATEMENTS } from "./ddl";
 import { applyPhase6Migrations } from "./migrationsPhase6";
+import { applyPhase7Migrations } from "./migrationsPhase7";
 
 export function runMigrations(sqliteInstance: Database.Database = defaultSqlite): {
   migrationId: string;
@@ -30,5 +31,6 @@ export function runMigrations(sqliteInstance: Database.Database = defaultSqlite)
 
   const newlyApplied = apply();
   applyPhase6Migrations(sqliteInstance);
+  applyPhase7Migrations(sqliteInstance);
   return { migrationId, newlyApplied };
 }

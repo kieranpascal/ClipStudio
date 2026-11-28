@@ -4,13 +4,19 @@ export const experiments = sqliteTable("experiments", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   stage: text("stage").notNull(),
+  scope: text("scope"),
   strategy: text("strategy").notNull().default("thompson_bandit"),
   niche: text("niche"),
+  targetEntityType: text("target_entity_type"),
+  targetEntityId: text("target_entity_id"),
+  minSampleSize: integer("min_sample_size").notNull().default(30),
+  minExplorationFloor: real("min_exploration_floor").notNull().default(5.0),
   status: text("status").notNull().default("running"),
   winnerArmId: text("winner_arm_id"),
   confidencePct: real("confidence_pct"),
   promotedRuleId: text("promoted_rule_id"),
   createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at"),
 });
 
 export const experimentArms = sqliteTable("experiment_arms", {

@@ -6,9 +6,9 @@ import {
   affiliateOffers,
   attributionEvents,
   cloakedLinks,
-  experimentArms,
 } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
+import { selectArmForExperiment } from "../experiments/routingService";
 import { appendSubIdParams, assertSafeHttpUrl, normalizeSlug } from "./urlSafety";
 
 function mapLinkRow(row: typeof cloakedLinks.$inferSelect): CloakedLinkRecord {
@@ -164,19 +164,6 @@ export function deleteCloakedLink(id: string, actorUserId?: string): boolean {
   return false;
 }
 
-function pickWeightedArm(
-  arms: Array<typeof experimentArms.$inferSelect>
-): typeof experimentArms.$inferSelect | null {
-  if (arms.length === 0) return null;
-  const totalWeight = arms.reduce((sum, a) => sum + Math.max(1, a.trafficWeightPct || 1), 0);
-  let cursor = Math.random() * totalWeight;
-  for (const arm of arms) {
-    cursor -= Math.max(1, arm.trafficWeightPct || 1);
-    if (cursor <= 0) return arm;
-  }
-  return arms[0];
-}
-
 function buildSubId(
   template: string | null,
   clipId: string | null,
@@ -222,13 +209,9 @@ export function resolveCloakedRedirect(
   let armVariantLabel: string | null = null;
 
   if (link.experimentId) {
-    const arms = db
-      .select()
-      .from(experimentArms)
-      .where(eq(experimentArms.experimentId, link.experimentId))
-      .all();
-    const chosen = pickWeightedArm(arms);
-    if (chosen) {
+    const picked = selectArmForExperiment(link.experimentId);
+    if (picked) {
+      const chosen = picked.arm;
       selectedArmId = chosen.id;
       armVariantLabel = chosen.label;
       const payload = (chosen.payloadJson || {}) as Record<string, unknown>;
@@ -238,10 +221,6 @@ export function resolveCloakedRedirect(
       if (typeof payload.destinationUrl === "string" && payload.destinationUrl.trim()) {
         targetUrlOverride = payload.destinationUrl.trim();
       }
-      db.update(experimentArms)
-        .set({ impressions: sql`${experimentArms.impressions} + 1` })
-        .where(eq(experimentArms.id, chosen.id))
-        .run();
     }
   }
 

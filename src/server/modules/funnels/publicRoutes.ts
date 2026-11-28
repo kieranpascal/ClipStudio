@@ -3,13 +3,14 @@ import { z } from "zod";
 import { publicOptInSchema, slugSchema } from "../../../shared/schemas";
 import { publicOptinRateLimiter, publicRedirectRateLimiter } from "../../middleware/rateLimit";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { escapeHtml } from "../affiliates/urlSafety";
+import { selectArmForExperiment } from "../experiments/routingService";
 import { processPublicOptIn, unsubscribeByToken } from "./emailService";
 import {
   findLandingPageBySlug,
   recordLandingPageView,
   renderLandingPageHtml,
 } from "./pagesService";
-import { escapeHtml } from "../affiliates/urlSafety";
 
 const slugParamSchema = z.object({ slug: slugSchema });
 const tokenParamSchema = z.object({ token: z.string().trim().min(8).max(160) });
@@ -33,8 +34,9 @@ export function createPublicLandingRouter(): Router {
         return;
       }
 
-      recordLandingPageView(page, req.query as Record<string, unknown>);
-      const html = renderLandingPageHtml(page, req.query as Record<string, unknown>);
+      const picked = page.experimentId ? selectArmForExperiment(page.experimentId) : null;
+      recordLandingPageView(page, req.query as Record<string, unknown>, picked?.arm ?? null);
+      const html = renderLandingPageHtml(page, req.query as Record<string, unknown>, picked?.arm ?? null);
       res.status(200).type("html").send(html);
     }
   );

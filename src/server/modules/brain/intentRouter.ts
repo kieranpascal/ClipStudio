@@ -21,6 +21,48 @@ export function resolveIntentTool(
       ? screenContext.selectedEntityId
       : latestClip?.id;
 
+  if (/\b(promote)\b.*\b(winner|experiment|arm)\b/.test(lower)) {
+    return {
+      toolName: "promote_experiment_winner",
+      args: {
+        ...(screenContext.selectedEntityType === "experiment" && screenContext.selectedEntityId
+          ? { experimentId: screenContext.selectedEntityId }
+          : {}),
+      },
+    };
+  }
+
+  if (/\b(rebalance|thompson|bandit weights)\b/.test(lower)) {
+    return {
+      toolName: "rebalance_bandit_weights",
+      args: {
+        experimentId:
+          screenContext.selectedEntityType === "experiment" && screenContext.selectedEntityId
+            ? screenContext.selectedEntityId
+            : "demo_exp_01",
+      },
+    };
+  }
+
+  if (/\b(sankey|velocity|heatmap|sponsor health|attribution analytics)\b/.test(lower)) {
+    const view = lower.includes("sankey")
+      ? "sankey"
+      : lower.includes("velocity")
+        ? "velocity"
+        : lower.includes("heatmap")
+          ? "heatmap"
+          : lower.includes("sponsor")
+            ? "sponsor_health"
+            : "all";
+    return {
+      toolName: "get_attribution_analytics",
+      args: {
+        mode: lower.includes("forecast") ? "forecast" : "live",
+        view,
+      },
+    };
+  }
+
   if (/\b(bounty|clipping pool|whop|content rewards)\b/.test(lower)) {
     return {
       toolName: "create_clipping_bounty",

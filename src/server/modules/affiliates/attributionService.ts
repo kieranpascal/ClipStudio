@@ -1,10 +1,11 @@
 import crypto from "node:crypto";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { AttributionEventRecord, AttributionEventType } from "../../../shared/types";
 import { db } from "../../db/client";
-import { affiliateOffers, attributionEvents, experimentArms } from "../../db/schema";
+import { affiliateOffers, attributionEvents } from "../../db/schema";
 import { writeAuditLog } from "../auth/audit";
 import { getDecryptedVaultSecret } from "../auth/service";
+import { recordConversionForArm } from "../experiments/routingService";
 
 function mapEventRow(row: typeof attributionEvents.$inferSelect): AttributionEventRecord {
   return {
@@ -227,13 +228,11 @@ export function processS2sPostback(input: {
     .run();
 
   if (matchedClick?.armId && normalizedType !== "conversion_clawback") {
-    db.update(experimentArms)
-      .set({
-        conversions: sql`${experimentArms.conversions} + 1`,
-        revenueUsd: sql`${experimentArms.revenueUsd} + ${Number(signedAmount.toFixed(2))}`,
-      })
-      .where(eq(experimentArms.id, matchedClick.armId))
-      .run();
+    recordConversionForArm(
+      matchedClick.experimentId,
+      matchedClick.armId,
+      Number(signedAmount.toFixed(2))
+    );
   }
 
   writeAuditLog({
