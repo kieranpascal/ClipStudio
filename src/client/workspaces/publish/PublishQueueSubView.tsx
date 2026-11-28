@@ -18,6 +18,7 @@ import { useApplyDisclosureMutation } from "../../api/studio";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useCopilotStore } from "../../stores/copilotStore";
 import { useUiStore } from "../../stores/uiStore";
+import { PrePublishReadinessDrawer } from "./PrePublishReadinessDrawer";
 
 const PLATFORMS: DistributionPlatformId[] = [
   "YouTube Shorts",
@@ -47,6 +48,7 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
     id: string;
     previewSummary: string;
   } | null>(null);
+  const [readinessClipId, setReadinessClipId] = useState<string | null>(null);
 
   const scheduleMut = useScheduleClipMutation();
   const reorderMut = useReorderQueueMutation();
@@ -79,6 +81,21 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
     await reorderMut.mutateAsync(ordered);
   }
 
+  async function handleQuickSlot(clipId: string, hoursAhead: number) {
+    const dt = new Date(Date.now() + hoursAhead * 3600_000);
+    dt.setUTCMinutes(0, 0, 0);
+    const res = await scheduleMut.mutateAsync({
+      clipId,
+      scheduledFor: dt.toISOString(),
+      targetPlatform,
+    });
+    pushToast({
+      title: `Quick-rescheduled (+${hoursAhead}h)`,
+      detail: `${res.clip.title} · Pre-Flight ${res.compliance.score}/100`,
+      tone: res.compliance.passed ? "emerald" : "amber",
+    });
+  }
+
   async function handleLivePublish(clipId: string) {
     const res = await publishMut.mutateAsync({ clipId, targetPlatform, live: true });
     if (res.status === "awaiting_approval" && res.approvalGate) {
@@ -105,6 +122,7 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 text-xs">
           <select
+            aria-label="Select clip to schedule"
             value={targetId}
             onChange={(e) => setSelectedClipId(e.target.value)}
             className="h-9 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117]"
@@ -117,6 +135,7 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
           </select>
 
           <select
+            aria-label="Target distribution platform"
             value={targetPlatform}
             onChange={(e) => setTargetPlatform(e.target.value as DistributionPlatformId)}
             className="h-9 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117]"
@@ -129,6 +148,7 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
           </select>
 
           <input
+            aria-label="Scheduled publish date and time"
             type="datetime-local"
             value={scheduleTime}
             onChange={(e) => setScheduleTime(e.target.value)}
@@ -187,6 +207,7 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
                         type="button"
                         onClick={() => void handleMove(idx, -1)}
                         disabled={idx === 0}
+                        aria-label={`Move ${item.clip.title} up in queue`}
                         className="p-0.5 text-slate-400 hover:text-white disabled:opacity-30"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -195,6 +216,7 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
                         type="button"
                         onClick={() => void handleMove(idx, 1)}
                         disabled={idx === items.length - 1}
+                        aria-label={`Move ${item.clip.title} down in queue`}
                         className="p-0.5 text-slate-400 hover:text-white disabled:opacity-30"
                       >
                         <ArrowDown className="w-3 h-3" />
@@ -247,15 +269,43 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
                     </div>
                   </td>
                   <td className="py-2.5 px-3 text-right">
-                    <button
-                      type="button"
-                      disabled={publishMut.isPending}
-                      onClick={() => void handleLivePublish(item.clip.id)}
-                      className="h-7 px-2.5 rounded-xs bg-[#E1392B] text-white text-[11px] font-semibold inline-flex items-center gap-1"
-                    >
-                      <Send className="w-3 h-3" />
-                      <span>Publish Live (ASK)</span>
-                    </button>
+                    <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        disabled={scheduleMut.isPending}
+                        onClick={() => void handleQuickSlot(item.clip.id, 2)}
+                        title="Reschedule +2 hours ahead"
+                        className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-[10px] font-mono hover:border-[#E1392B]"
+                      >
+                        +2h
+                      </button>
+                      <button
+                        type="button"
+                        disabled={scheduleMut.isPending}
+                        onClick={() => void handleQuickSlot(item.clip.id, 6)}
+                        title="Reschedule to next 6h peak window"
+                        className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-[10px] font-mono hover:border-emerald-500"
+                      >
+                        Peak
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReadinessClipId(item.clip.id)}
+                        className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-[11px] font-semibold inline-flex items-center gap-1 hover:border-[#E1392B]"
+                      >
+                        <ShieldCheck className="w-3 h-3 text-emerald-700 dark:text-[#10B981]" />
+                        <span>Readiness</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={publishMut.isPending}
+                        onClick={() => void handleLivePublish(item.clip.id)}
+                        className="h-7 px-2.5 rounded-xs bg-[#E1392B] text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                      >
+                        <Send className="w-3 h-3" />
+                        <span>Publish Live (ASK)</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -263,6 +313,12 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
           </table>
         </div>
       </section>
+
+      <PrePublishReadinessDrawer
+        clipId={readinessClipId}
+        targetPlatform={targetPlatform}
+        onClose={() => setReadinessClipId(null)}
+      />
     </div>
   );
 }

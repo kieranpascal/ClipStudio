@@ -2,12 +2,15 @@ import { Keyboard, X } from "lucide-react";
 import { useSystemConfig, useSystemStats } from "../../api/system";
 import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
+import { useDialogA11y } from "../../hooks/useDialogA11y";
 
 export function SettingsHotkeysModal() {
   const { settingsModalOpen, setSettingsModalOpen } = useUiStore();
   const { user } = useAuthStore();
   const configQuery = useSystemConfig(settingsModalOpen && Boolean(user));
   const statsQuery = useSystemStats(settingsModalOpen && Boolean(user));
+
+  useDialogA11y(settingsModalOpen, () => setSettingsModalOpen(false));
 
   if (!settingsModalOpen) return null;
 
@@ -19,6 +22,9 @@ export function SettingsHotkeysModal() {
       onClick={() => setSettingsModalOpen(false)}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Studio Hotkeys and Runtime Diagnostics"
         className="w-full max-w-lg rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -32,6 +38,7 @@ export function SettingsHotkeysModal() {
           <button
             type="button"
             onClick={() => setSettingsModalOpen(false)}
+            aria-label="Close Settings and Hotkeys modal"
             className="p-1 text-slate-400 hover:text-slate-200"
           >
             <X className="w-4 h-4" />

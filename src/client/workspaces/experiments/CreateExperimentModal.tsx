@@ -10,6 +10,7 @@ import { useCreateExperimentMutation } from "../../api/experiments";
 import { useEmailSequencesQuery, useLandingPagesQuery } from "../../api/funnels";
 import { useClipsQuery } from "../../api/studio";
 import { useUiStore } from "../../stores/uiStore";
+import { useDialogA11y } from "../../hooks/useDialogA11y";
 
 interface ArmDraft {
   label: string;
@@ -55,6 +56,8 @@ export function CreateExperimentModal({
     { label: "Arm A · Control", detail: "", offerId: "" },
     { label: "Arm B · Challenger", detail: "", offerId: "" },
   ]);
+
+  useDialogA11y(open, onClose);
 
   if (!open) return null;
 
@@ -117,8 +120,15 @@ export function CreateExperimentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
       <form
+        role="dialog"
+        aria-modal="true"
+        aria-label="Launch Split-Test or Thompson Bandit"
+        onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xs border border-[#252C3B] bg-white dark:bg-[#151922] p-5 space-y-4 shadow-2xl"
       >
@@ -136,7 +146,12 @@ export function CreateExperimentModal({
               <Sparkles className="w-3 h-3 text-[#E1392B]" />
               <span>3-Hook Trial Reel Preset</span>
             </button>
-            <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-white">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Create Experiment modal"
+              className="p-1 text-slate-400 hover:text-white"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>

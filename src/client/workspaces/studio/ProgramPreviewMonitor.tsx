@@ -1,14 +1,18 @@
 import {
   Eye,
   EyeOff,
+  Film,
   Pause,
   Play,
   Redo2,
   Save,
   ShieldAlert,
   Undo2,
+  Volume2,
 } from "lucide-react";
+import { useState } from "react";
 import type { ClipRecord } from "../../../shared/types";
+import { useClipAssetsQuery } from "../../api/studio";
 import { useStudioStore } from "../../stores/studioStore";
 
 export function ProgramPreviewMonitor({
@@ -33,6 +37,11 @@ export function ProgramPreviewMonitor({
     undo,
     redo,
   } = useStudioStore();
+  const [monitorMode, setMonitorMode] = useState<"stage" | "rendered">("stage");
+  const assetsQuery = useClipAssetsQuery(clip.id);
+  const assets = assetsQuery.data?.assets || [];
+  const latestMp4 = assets.find((a) => a.assetRole === "rendered_mp4") || null;
+  const latestWav = assets.find((a) => a.assetRole === "voiceover_wav") || null;
 
   const layout = draft?.layout || {};
   const captions = draft?.captions || [];
@@ -100,8 +109,48 @@ export function ProgramPreviewMonitor({
         </div>
       </div>
 
-      {/* 9:16 Broadcast Monitor Stage */}
-      <div className="mx-auto w-[270px] h-[480px] rounded-xs border border-[#252C3B] bg-[#080A0F] relative overflow-hidden flex flex-col justify-between select-none">
+      {/* 9:16 Broadcast Monitor Stage or Local Range-Streamed MP4 */}
+      {latestMp4 && (
+        <div className="flex items-center justify-center gap-1 text-[11px] font-mono">
+          <button
+            type="button"
+            onClick={() => setMonitorMode("stage")}
+            className={`h-6 px-2.5 rounded-xs border ${
+              monitorMode === "stage"
+                ? "border-[#E1392B] bg-[#E1392B]/15 text-[#E1392B] font-semibold"
+                : "border-[#CDD5E0] dark:border-[#252C3B] text-slate-500"
+            }`}
+          >
+            Canvas Stage
+          </button>
+          <button
+            type="button"
+            onClick={() => setMonitorMode("rendered")}
+            className={`h-6 px-2.5 rounded-xs border inline-flex items-center gap-1 ${
+              monitorMode === "rendered"
+                ? "border-[#10B981] bg-[#10B981]/15 text-emerald-700 dark:text-[#10B981] font-semibold"
+                : "border-[#CDD5E0] dark:border-[#252C3B] text-slate-500"
+            }`}
+          >
+            <Film className="w-3 h-3" />
+            <span>Stream Rendered MP4</span>
+          </button>
+        </div>
+      )}
+
+      {monitorMode === "rendered" && latestMp4 ? (
+        <div className="mx-auto w-[270px] h-[480px] rounded-xs border border-[#252C3B] bg-[#080A0F] overflow-hidden flex items-center justify-center">
+          <video
+            key={latestMp4.id}
+            controls
+            playsInline
+            preload="metadata"
+            src={`/api/studio/media/${encodeURIComponent(latestMp4.id)}/stream`}
+            className="w-full h-full object-contain"
+          />
+        </div>
+      ) : (
+        <div className="mx-auto w-[270px] h-[480px] rounded-xs border border-[#252C3B] bg-[#080A0F] relative overflow-hidden flex flex-col justify-between select-none">
         {/* Top Layout Zone */}
         <div
           className="relative bg-gradient-to-br from-[#1B2230] to-[#0E1117] border-b border-[#252C3B]/80 flex items-center justify-center"
@@ -193,6 +242,25 @@ export function ProgramPreviewMonitor({
           </>
         )}
       </div>
+      )}
+
+      {latestWav && (
+        <div className="p-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] space-y-1">
+          <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+            <span className="inline-flex items-center gap-1">
+              <Volume2 className="w-3 h-3 text-[#10B981]" />
+              <span>MASTERED VOICEOVER ({latestWav.title})</span>
+            </span>
+          </div>
+          <audio
+            key={latestWav.id}
+            controls
+            preload="metadata"
+            src={`/api/studio/media/${encodeURIComponent(latestWav.id)}/stream`}
+            className="w-full h-8"
+          />
+        </div>
+      )}
 
       {/* Shuttle Transport */}
       <div className="flex items-center gap-2 pt-1">

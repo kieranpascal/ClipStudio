@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   couponAttributionSchema,
+  cloneFunnelStackSchema,
   createAffiliateOfferSchema,
   createCloakedLinkSchema,
   createClippingBountySchema,
@@ -9,11 +10,14 @@ import {
   createSponsorDealSchema,
   safeHttpUrlSchema,
   slugSchema,
+  smartCtaInjectSchema,
 } from "../../../shared/schemas";
 import { recordCouponAttribution } from "../../modules/affiliates/attributionService";
 import { createBounty } from "../../modules/affiliates/bountiesService";
+import { injectSmartCtaForClip } from "../../modules/affiliates/leaderboardService";
 import { createCloakedLink } from "../../modules/affiliates/linksService";
 import { createOffer } from "../../modules/affiliates/offersService";
+import { cloneFunnelStack } from "../../modules/funnels/cloneStackService";
 import {
   addSequenceStep,
   createSequence,
@@ -237,6 +241,44 @@ export const AFFILIATE_TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
       return {
         summary: `Created sponsor deal "${sponsor.brand}" (${sponsor.id}, ${sponsor.status}).`,
         output: { sponsor },
+      };
+    },
+  },
+  clone_funnel_stack: {
+    name: "clone_funnel_stack",
+    label: "Clone /lp + /go Funnel Stack",
+    category: "monetization",
+    description:
+      "Atomically duplicate a /lp bridge page and its linked /go cloaked link with collision-free slugs and optional bandit experiment.",
+    gatePolicy: "AUTO",
+    estCostUsd: 0,
+    inputSchema: cloneFunnelStackSchema,
+    formatPreview: (args) =>
+      `Clone funnel stack from landing page ${args.sourceLandingPageId}${args.attachExperiment ? " + attach bandit experiment" : ""}.`,
+    execute: async (args, ctx) => {
+      const res = cloneFunnelStack(args, ctx.userId);
+      return {
+        summary: `Cloned /lp/${res.clonedLandingPage.slug}${res.clonedCloakedLink ? ` + /go/${res.clonedCloakedLink.slug}` : ""}${res.experiment ? ` + bandit ${res.experiment.id}` : ""}.`,
+        output: res,
+      };
+    },
+  },
+  inject_smart_cta: {
+    name: "inject_smart_cta",
+    label: "Auto-Inject Smart CTA & Commerce Tags",
+    category: "monetization",
+    description:
+      "Match a clip's niche/script to the highest-performing /go or /lp slug plus Amazon ASIN / TikTok Shop SKU and persist to clip SEO metadata.",
+    gatePolicy: "AUTO",
+    estCostUsd: 0,
+    inputSchema: smartCtaInjectSchema,
+    formatPreview: (args) =>
+      `Match and inject highest-EPC affiliate CTA & ASIN/SKU tags into clip ${args.clipId}.`,
+    execute: async (args, ctx) => {
+      const res = injectSmartCtaForClip(args, ctx.actor, ctx.userId);
+      return {
+        summary: `Injected Smart CTA (${res.matchedOffer.partnerName}) into clip ${res.clip.id}.`,
+        output: res,
       };
     },
   },

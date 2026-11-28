@@ -23,7 +23,8 @@ export type WorkspaceConfigKey =
   | "compute_routing"
   | "remote_bridge"
   | "ai_director_policy"
-  | "email_settings";
+  | "email_settings"
+  | "studio_compliance_defaults";
 
 export interface JobRecord {
   id: string;

@@ -8,11 +8,11 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useUpdatePreferencesMutation } from "../../api/auth";
-import { useBrainApprovals } from "../../api/brain";
 import { WORKSPACES, getWorkspaceMeta } from "../../config/workspaces";
 import { useAuthStore } from "../../stores/authStore";
 import { useCopilotStore } from "../../stores/copilotStore";
 import { useUiStore } from "../../stores/uiStore";
+import { TopBarDiagnosticsStrip } from "./TopBarDiagnosticsStrip";
 
 export function TopBar() {
   const {
@@ -31,8 +31,6 @@ export function TopBar() {
   const { user } = useAuthStore();
   const { open: copilotOpen, toggleOpen: toggleCopilot } = useCopilotStore();
   const updatePrefs = useUpdatePreferencesMutation();
-  const approvalsQuery = useBrainApprovals(Boolean(user), "pending");
-  const pendingCount = approvalsQuery.data?.approvals.length ?? 0;
 
   const currentMeta = getWorkspaceMeta(activeWorkspace);
   const visibleWorkspaces =
@@ -47,9 +45,9 @@ export function TopBar() {
   };
 
   return (
-    <header className="h-12 shrink-0 px-4 border-b border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] flex items-center justify-between gap-3">
+    <header className="h-12 shrink-0 px-3 lg:px-4 border-b border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] flex items-center justify-between gap-2 min-w-0">
       {/* Left: Breadcrumb + mobile switcher */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
         <div className="md:hidden">
           <select
             aria-label="Select workspace"
@@ -73,14 +71,16 @@ export function TopBar() {
           <span className="font-display font-bold text-[#0B1120] dark:text-[#F8FAFC] truncate">
             {currentMeta.label}
           </span>
-          <span className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono bg-[#F3F5F8] dark:bg-[#0E1117] border border-[#CDD5E0] dark:border-[#252C3B] text-slate-500 dark:text-slate-400">
+          <span className="hidden 2xl:inline-flex items-center px-1.5 py-0.5 rounded-[2px] text-[10px] font-mono bg-[#F3F5F8] dark:bg-[#0E1117] border border-[#CDD5E0] dark:border-[#252C3B] text-slate-500 dark:text-slate-400">
             {uiMode === "simple" ? "SIMPLE" : "PRO STUDIO"}
           </span>
         </div>
       </div>
 
       {/* Center / Right Controls */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 lg:gap-2 shrink-0 min-w-0">
+        <TopBarDiagnosticsStrip />
+
         {/* Global Live Data | Forecast Simulation switch */}
         <div
           className="inline-flex items-center p-0.5 rounded-xs bg-[#E6EAF0] dark:bg-[#080A0F] border border-[#CDD5E0] dark:border-[#252C3B]"
@@ -90,7 +90,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={() => setDataMode("live")}
-            className={`h-7 px-2.5 text-[11px] font-semibold rounded-[2px] inline-flex items-center gap-1.5 transition-colors ${
+            className={`h-7 px-2 text-[11px] font-semibold rounded-[2px] inline-flex items-center gap-1.5 transition-colors ${
               dataMode === "live"
                 ? "bg-white dark:bg-[#151922] text-[#0B1120] dark:text-[#F8FAFC] shadow-xs"
                 : "text-slate-600 dark:text-slate-400"
@@ -101,18 +101,19 @@ export function TopBar() {
                 dataMode === "live" ? "bg-[#10B981]" : "bg-slate-400"
               }`}
             />
-            <span>Live Data</span>
+            <span>Live</span>
           </button>
           <button
             type="button"
             onClick={() => setDataMode("forecast")}
-            className={`h-7 px-2.5 text-[11px] font-semibold rounded-[2px] inline-flex items-center gap-1.5 transition-colors ${
+            className={`h-7 px-2 text-[11px] font-semibold rounded-[2px] inline-flex items-center gap-1.5 transition-colors ${
               dataMode === "forecast"
-                ? "bg-white dark:bg-[#151922] text-[#F59E0B] shadow-xs"
+                ? "bg-white dark:bg-[#151922] text-amber-700 dark:text-[#F59E0B] shadow-xs"
                 : "text-slate-600 dark:text-slate-400"
             }`}
           >
-            <span>Forecast Simulation</span>
+            <span className="hidden sm:inline">Forecast</span>
+            <span className="sm:hidden">Sim</span>
           </button>
         </div>
 
@@ -120,7 +121,8 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setCommandBarOpen(true)}
-          className="h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] hover:border-slate-400 dark:hover:border-slate-500 text-xs text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5"
+          aria-label="Open Command Launcher (Ctrl+K or Cmd+K)"
+          className="h-8 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] hover:border-slate-400 dark:hover:border-slate-500 text-xs text-slate-600 dark:text-slate-300 inline-flex items-center gap-1"
           title="Command Launcher (Ctrl+K / Cmd+K)"
         >
           <Command className="w-3.5 h-3.5" />
@@ -131,6 +133,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={toggleCopilot}
+          aria-label="Toggle AI Copilot Drawer (Ctrl+J or Cmd+J)"
           className={`h-8 px-2.5 rounded-xs border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
             copilotOpen
               ? "bg-[#E1392B] border-[#E1392B] text-white"
@@ -140,11 +143,6 @@ export function TopBar() {
         >
           <Bot className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Copilot</span>
-          {pendingCount > 0 && (
-            <span className="px-1 py-0.2 rounded-[2px] bg-[#F59E0B] text-[#080A0F] font-mono text-[10px] font-bold tabular-nums">
-              {pendingCount}
-            </span>
-          )}
           <span className="hidden lg:inline font-mono text-[10px] opacity-75">⌘J</span>
         </button>
 
@@ -170,26 +168,39 @@ export function TopBar() {
           <SlidersHorizontal className="w-3.5 h-3.5" />
         </button>
 
+        {/* Keyboard Shortcuts (?) */}
+        <button
+          type="button"
+          onClick={() => useUiStore.getState().setShortcutsModalOpen(true)}
+          aria-label="Open keyboard shortcuts cheat sheet"
+          className="w-8 h-8 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] font-mono text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center hover:text-[#E1392B]"
+          title="Keyboard Shortcuts Cheat Sheet (?)"
+        >
+          ?
+        </button>
+
         {/* Secrets Vault */}
         <button
           type="button"
           onClick={() => setVaultModalOpen(true)}
-          className="h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:border-slate-400"
+          aria-label="Open Encrypted Secrets Vault"
+          className="h-8 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 hover:border-slate-400"
           title="AES-256-GCM Secrets Vault"
         >
           <KeyRound className="w-3.5 h-3.5 text-[#F59E0B]" />
-          <span className="hidden xl:inline">Vault</span>
+          <span className="hidden 2xl:inline">Vault</span>
         </button>
 
         {/* Account */}
         <button
           type="button"
           onClick={() => setAuthModalOpen(true)}
-          className="h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-semibold text-[#0B1120] dark:text-[#F8FAFC] inline-flex items-center gap-1.5 hover:border-slate-400"
+          aria-label="Account and session tokens"
+          className="h-8 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-semibold text-[#0B1120] dark:text-[#F8FAFC] inline-flex items-center gap-1.5 hover:border-slate-400"
           title="Account & Session Tokens"
         >
           <UserCheck className="w-3.5 h-3.5 text-[#10B981]" />
-          <span className="hidden md:inline max-w-[110px] truncate">
+          <span className="hidden md:inline max-w-[90px] truncate">
             {user ? user.displayName : "Sign In"}
           </span>
         </button>

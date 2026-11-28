@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  cloneFunnelStackSchema,
   createEmailSequenceSchema,
   createLandingPageSchema,
   sendTestDripSchema,
@@ -25,6 +26,7 @@ import {
   updateSequenceStep,
 } from "./emailService";
 import { getEmailSettings, updateEmailSettings } from "./emailTransport";
+import { cloneFunnelStack } from "./cloneStackService";
 import {
   createLandingPage,
   deleteLandingPage,
@@ -54,6 +56,21 @@ export function createFunnelsRouter(): Router {
       const msg = err instanceof Error ? err.message : "Failed to create landing page";
       const status = msg === "SLUG_EXISTS" ? 409 : 400;
       sendError(res, status, "LANDING_PAGE_CREATE_FAILED", msg);
+    }
+  });
+
+  router.post("/clone-stack", validateBody(cloneFunnelStackSchema), (req, res) => {
+    try {
+      const result = cloneFunnelStack(req.body, req.auth?.user.id);
+      sendOk(res, result, 201);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to clone funnel stack";
+      sendError(
+        res,
+        msg === "SOURCE_LANDING_PAGE_NOT_FOUND" ? 404 : 400,
+        "CLONE_STACK_FAILED",
+        msg
+      );
     }
   });
 

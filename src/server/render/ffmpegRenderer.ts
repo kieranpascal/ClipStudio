@@ -22,6 +22,7 @@ import {
   runFfmpegCommand,
 } from "./ffmpegProbe";
 import { buildAssSubtitleFile, evaluateSubtitleCollision } from "./subtitleGuard";
+import { getRenderProfile } from "./renderProfiles";
 import {
   type RenderEngine,
   type VideoRenderOutput,
@@ -30,17 +31,17 @@ import {
   registerRenderEngine,
 } from "./types";
 
-function buildEncoderArgs(encoder: string): string[] {
+function buildEncoderArgs(encoder: string, isProxy = false): string[] {
   if (encoder === "h264_nvenc") {
-    return ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "21", "-pix_fmt", "yuv420p"];
+    return ["-c:v", "h264_nvenc", "-preset", isProxy ? "p1" : "p4", "-cq", isProxy ? "28" : "21", "-pix_fmt", "yuv420p"];
   }
   if (encoder === "h264_amf") {
-    return ["-c:v", "h264_amf", "-quality", "balanced", "-pix_fmt", "yuv420p"];
+    return ["-c:v", "h264_amf", "-quality", isProxy ? "speed" : "balanced", "-pix_fmt", "yuv420p"];
   }
   if (encoder === "h264_qsv") {
     return ["-c:v", "h264_qsv", "-preset", "veryfast", "-pix_fmt", "yuv420p"];
   }
-  return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p"];
+  return ["-c:v", "libx264", "-preset", isProxy ? "ultrafast" : "veryfast", "-crf", isProxy ? "28" : "21", "-pix_fmt", "yuv420p"];
 }
 
 export class FFmpegRenderEngine implements RenderEngine {
@@ -161,14 +162,14 @@ export class FFmpegRenderEngine implements RenderEngine {
       let encoderUsed = probe.verifiedEncoder;
       try {
         await runFfmpegCommand(
-          [...inputArgs, ...buildEncoderArgs(encoderUsed), ...commonTailArgs],
+          [...inputArgs, ...buildEncoderArgs(encoderUsed, req.isProxy), ...commonTailArgs],
           { cwd: workDir, timeoutMs: 180_000 }
         );
       } catch (err) {
         if (encoderUsed !== "libx264") {
           encoderUsed = "libx264";
           await runFfmpegCommand(
-            [...inputArgs, ...buildEncoderArgs("libx264"), ...commonTailArgs],
+            [...inputArgs, ...buildEncoderArgs("libx264", req.isProxy), ...commonTailArgs],
             { cwd: workDir, timeoutMs: 180_000 }
           );
         } else {
@@ -283,9 +284,14 @@ async function executeVideoRenderJob(
     throw new Error(`Clip "${clipId}" not found for render.`);
   }
 
-  const aspectRatio = payload.aspectRatio === "16:9" ? "16:9" : "9:16";
-  const width = aspectRatio === "16:9" ? 1920 : 1080;
-  const height = aspectRatio === "16:9" ? 1080 : 1920;
+  const fallbackAspect = payload.aspectRatio === "16:9" ? "16:9" : "9:16";
+  const profile = getRenderProfile(
+    typeof payload.renderProfileId === "string" ? payload.renderProfileId : null,
+    fallbackAspect
+  );
+  const aspectRatio = profile.aspectRatio;
+  const width = profile.width;
+  const height = profile.height;
   const durationSec = Math.max(
     3,
     Math.min(1800, Number(payload.durationSec || clip.durationSec || 12))
@@ -320,7 +326,8 @@ async function executeVideoRenderJob(
     width,
     height,
     durationSec,
-    fps: 30,
+    fps: profile.fps,
+    isProxy: profile.isProxy,
     layout,
     captions,
     sourceVideoPath:

@@ -1,27 +1,33 @@
 import { CheckCircle2, Cpu, Download, Film, Loader2 } from "lucide-react";
 import { useState } from "react";
-import type { ClipRecord, PostRenderVerification } from "../../../shared/types";
+import type { ClipRecord, PostRenderVerification, RenderProfileId } from "../../../shared/types";
 import {
   useClipAssetsQuery,
   useRenderJobQuery,
   useRenderVideoMutation,
   useStudioCapabilitiesQuery,
 } from "../../api/studio";
+import { useRenderProfilesQuery } from "../../api/studioPhase9a";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
 
 export function CutRenderDock({ clip }: { clip: ClipRecord }) {
-  const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9">("9:16");
+  const [renderProfileId, setRenderProfileId] = useState<RenderProfileId>("shorts_rapid_9x16");
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const { draft, setPlayheadSec } = useStudioStore();
   const { pushToast } = useUiStore();
 
   const capsQuery = useStudioCapabilitiesQuery();
+  const profilesQuery = useRenderProfilesQuery();
   const assetsQuery = useClipAssetsQuery(clip.id);
   const renderMutation = useRenderVideoMutation();
   const jobQuery = useRenderJobQuery(activeJobId);
 
   const probe = capsQuery.data?.renderProbe;
+  const profiles = profilesQuery.data?.profiles || [];
+  const activeProfile = profiles.find((p) => p.id === renderProfileId);
+  const aspectRatio: "9:16" | "16:9" =
+    activeProfile?.aspectRatio || (renderProfileId === "longform_16x9" ? "16:9" : "9:16");
   const captions = draft?.captions || [];
   const brollCues = draft?.brollCues || [];
   const job = jobQuery.data?.job;
@@ -37,13 +43,14 @@ export function CutRenderDock({ clip }: { clip: ClipRecord }) {
     const res = await renderMutation.mutateAsync({
       clipId: clip.id,
       aspectRatio,
-      durationSec: Math.min(90, Math.max(5, Number(clip.durationSec || 12))),
+      renderProfileId,
+      durationSec: Math.min(180, Math.max(5, Number(clip.durationSec || 12))),
       autoShiftCollisionMargin: draft?.layout.autoShiftCollisionMargin !== false,
       includeDisclosureOverlay: Boolean(draft?.layout.disclosureOverlayEnabled),
     });
     setActiveJobId(res.job.id);
     pushToast({
-      title: `FFmpeg Render Queued (${aspectRatio})`,
+      title: `FFmpeg Render Queued (${activeProfile?.label || aspectRatio})`,
       detail: `Job ${res.job.id} · Encoder: ${probe?.verifiedEncoder || "libx264"}`,
       tone: "emerald",
     });
@@ -102,15 +109,27 @@ export function CutRenderDock({ clip }: { clip: ClipRecord }) {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="Render aspect ratio"
-            value={aspectRatio}
-            onChange={(e) => setAspectRatio(e.target.value as "9:16" | "16:9")}
+            aria-label="Render profile"
+            value={renderProfileId}
+            onChange={(e) => setRenderProfileId(e.target.value as RenderProfileId)}
             className="h-9 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs font-mono"
           >
-            <option value="9:16">9:16 Vertical (1080x1920)</option>
-            <option value="16:9">16:9 Landscape (1920x1080)</option>
+            {profiles.length > 0 ? (
+              profiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label} · {p.recommendedDurationNote}
+                </option>
+              ))
+            ) : (
+              <>
+                <option value="shorts_rapid_9x16">9:16 Rapid Shorts (1080×1920)</option>
+                <option value="tiktok_rewards_9x16">9:16 TikTok Rewards 65–90s</option>
+                <option value="longform_16x9">16:9 Long-Form 1080p</option>
+                <option value="fast_draft_proxy">Fast Draft Proxy (540×960)</option>
+              </>
+            )}
           </select>
 
           <button

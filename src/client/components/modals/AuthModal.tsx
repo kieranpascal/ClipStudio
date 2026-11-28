@@ -8,6 +8,7 @@ import {
 } from "../../api/auth";
 import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
+import { useDialogA11y } from "../../hooks/useDialogA11y";
 
 export function AuthModal() {
   const { authModalOpen, setAuthModalOpen } = useUiStore();
@@ -27,10 +28,8 @@ export function AuthModal() {
   const logoutMut = useLogoutMutation();
   const tokenMut = useCreateScopedTokenMutation();
 
-  if (!authModalOpen && user) return null;
-  if (!authModalOpen && !user) {
-    // Allow closing only if user is already authenticated; if unauthenticated, render as gate when open or inline
-  }
+  useDialogA11y(authModalOpen, () => setAuthModalOpen(false), Boolean(user));
+
   if (!authModalOpen) return null;
 
   const activeMode = !initialized ? "register" : mode;
@@ -69,6 +68,9 @@ export function AuthModal() {
       onClick={() => user && setAuthModalOpen(false)}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={user ? "Session and Scoped API Tokens" : "Authentication"}
         className="w-full max-w-md rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -83,6 +85,7 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(false)}
+              aria-label="Close authentication modal"
               className="p-1 text-slate-400 hover:text-slate-200"
             >
               <X className="w-4 h-4" />

@@ -11,6 +11,7 @@ export const workspaceConfigKeySchema = z.enum([
   "remote_bridge",
   "ai_director_policy",
   "email_settings",
+  "studio_compliance_defaults",
 ]);
 
 export const workspaceConfigPutSchema = z.object({

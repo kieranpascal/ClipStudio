@@ -7,6 +7,7 @@ import {
   createClippingBountySchema,
   csvAttributionImportSchema,
   recordBountyPayoutSchema,
+  smartCtaInjectSchema,
   testPostbackSchema,
   updateAffiliateOfferSchema,
   updateCloakedLinkSchema,
@@ -38,6 +39,7 @@ import {
   listOffersWithStats,
   updateOffer,
 } from "./offersService";
+import { getAffiliateLeaderboard, injectSmartCtaForClip } from "./leaderboardService";
 
 const idParamSchema = z.object({ id: z.string().trim().min(1) });
 
@@ -47,6 +49,20 @@ export function createAffiliatesRouter(): Router {
   // Dual-Track Offers & Native Commerce Tagging
   router.get("/offers", (_req, res) => {
     sendOk(res, listOffersWithStats());
+  });
+
+  router.get("/leaderboard", (_req, res) => {
+    sendOk(res, getAffiliateLeaderboard());
+  });
+
+  router.post("/smart-cta", validateBody(smartCtaInjectSchema), (req, res) => {
+    try {
+      const result = injectSmartCtaForClip(req.body, "user", req.auth?.user.id);
+      sendOk(res, result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Smart CTA injection failed";
+      sendError(res, msg === "CLIP_NOT_FOUND" ? 404 : 400, "SMART_CTA_FAILED", msg);
+    }
   });
 
   router.post("/offers", validateBody(createAffiliateOfferSchema), (req, res) => {

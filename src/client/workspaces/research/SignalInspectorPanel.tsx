@@ -4,6 +4,7 @@ import {
   Film,
   Loader2,
   Pin,
+  Rocket,
   Sparkles,
   Tag,
 } from "lucide-react";
@@ -39,6 +40,7 @@ export function SignalInspectorPanel({
   onClipCreated,
 }: SignalInspectorPanelProps) {
   const pushToast = useUiStore((s) => s.pushToast);
+  const launchMissionFromContext = useUiStore((s) => s.launchMissionFromContext);
   const inboxQuery = useBuyingIntentInbox(Boolean(signal));
   const patchMutation = usePatchSignalMutation();
   const promoteMutation = usePromoteSignalPlaybookMutation();
@@ -309,6 +311,22 @@ export function SignalInspectorPanel({
           <BookmarkPlus className="w-3.5 h-3.5 text-[#10B981]" />
           <span>Promote to Playbook</span>
           <Sparkles className="w-3 h-3 text-slate-400" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            launchMissionFromContext({
+              prompt: `Build a high-retention short around "${signal.title}" using hook mechanic: ${signal.hookMechanic}`,
+              nicheFocus: signal.niche || "tech-ai",
+              sourceLabel: `Commander Signal: ${signal.title.slice(0, 48)}`,
+              targetOfferId: offerId || undefined,
+            })
+          }
+          className="w-full h-8 rounded-xs border border-[#E1392B]/50 bg-[#E1392B]/10 text-[#E1392B] hover:bg-[#E1392B]/20 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+        >
+          <Rocket className="w-3.5 h-3.5" />
+          <span>Launch 12-Stage Mission From Here</span>
         </button>
       </div>
     </aside>

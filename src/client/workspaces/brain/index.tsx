@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useBrainApprovals } from "../../api/brain";
 import { useMissionsList } from "../../api/missions";
 import {
@@ -11,6 +11,7 @@ import {
   StudioPageHeader,
   StudioSubNavBar,
 } from "../../components/chrome/StudioChrome";
+import { useUiStore } from "../../stores/uiStore";
 import { MissionsSubView } from "./MissionsSubView";
 import { PlaybookSubView } from "./PlaybookSubView";
 import { PolicyVoiceSubView } from "./PolicyVoiceSubView";
@@ -19,7 +20,25 @@ import { TrainingStudioSubView } from "./TrainingStudioSubView";
 type BrainTabId = "missions" | "playbook" | "training" | "policy";
 
 export function BrainWorkspace() {
-  const [tab, setTab] = useState<BrainTabId>("missions");
+  const { activeSubView, pendingMissionDraft } = useUiStore();
+  const [tab, setTab] = useState<BrainTabId>(
+    activeSubView === "playbook" || activeSubView === "training" || activeSubView === "policy"
+      ? activeSubView
+      : "missions"
+  );
+
+  useEffect(() => {
+    if (pendingMissionDraft) {
+      setTab("missions");
+    } else if (
+      activeSubView === "missions" ||
+      activeSubView === "playbook" ||
+      activeSubView === "training" ||
+      activeSubView === "policy"
+    ) {
+      setTab(activeSubView);
+    }
+  }, [activeSubView, pendingMissionDraft]);
 
   const missionsQuery = useMissionsList(true);
   const rulesQuery = usePlaybookRules(true);

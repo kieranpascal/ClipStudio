@@ -66,6 +66,8 @@ export function DualRailSidebar() {
               type="button"
               onClick={() => setActiveWorkspace(ws.id)}
               title={ws.label}
+              aria-label={`Open ${ws.label} workspace`}
+              aria-current={active ? "page" : undefined}
               className={`relative w-9 h-9 rounded-xs flex items-center justify-center transition-colors ${
                 active
                   ? "bg-white dark:bg-[#151922] text-[#E1392B] shadow-xs"

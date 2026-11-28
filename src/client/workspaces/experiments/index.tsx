@@ -6,6 +6,7 @@ import {
   StudioPageHeader,
   StudioSubNavBar,
 } from "../../components/chrome/StudioChrome";
+import { ReadyWinnersBanner } from "../../components/chrome/ReadyWinnersBanner";
 import { useUiStore } from "../../stores/uiStore";
 import { ActiveTestsSubView } from "./ActiveTestsSubView";
 import { AttributionSankeySubView } from "./AttributionSankeySubView";
@@ -126,6 +127,8 @@ export function ExperimentsWorkspace() {
           { id: "sponsors", label: "Sponsor Health & Clip ROI" },
         ]}
       />
+
+      <ReadyWinnersBanner />
 
       <div className="flex-1">
         {expQuery.isLoading && subView === "tests" ? (

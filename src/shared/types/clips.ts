@@ -54,6 +54,9 @@ export interface ClipRecord {
   seo: Record<string, unknown> | null;
   complianceFlags: Record<string, unknown> | null;
   trialReelGroupId: string | null;
+  parentClipId?: string | null;
+  variantLabel?: string | null;
+  tags?: string[] | null;
   assignedChannelId: string | null;
   publishStatus: PublishStatus;
   scheduledFor: string | null;

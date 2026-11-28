@@ -19,6 +19,7 @@ import {
   getGrowthVelocityAndForecast,
 } from "./analyticsSankeyVelocity";
 import { rebalanceExperimentWeights } from "./routingService";
+import { getReadyExperimentWinners } from "./readyWinnersService";
 import {
   createExperiment,
   getExperimentById,
@@ -77,6 +78,10 @@ export function createExperimentsRouter(): Router {
 
   router.get("/analytics/sponsor-health", (_req, res) => {
     sendOk(res, getSponsorHealthAndClipRoi());
+  });
+
+  router.get("/ready-winners", (_req, res) => {
+    sendOk(res, getReadyExperimentWinners());
   });
 
   router.get("/", (req, res) => {

@@ -23,6 +23,8 @@ import {
 } from "../../api/studio";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
+import { DataExportButton } from "../../components/chrome/DataExportButton";
+import { MediaBinBatchBar } from "./MediaBinBatchBar";
 
 const QA_BADGE_MAP: Record<string, string> = {
   approved: "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/40",
@@ -48,6 +50,7 @@ export function MediaBinSubView({
   const [niche, setNiche] = useState("tech-ai");
   const [durationSec, setDurationSec] = useState(38);
   const [transcript, setTranscript] = useState("");
+  const [batchSelectedIds, setBatchSelectedIds] = useState<string[]>([]);
 
   const { selectedClipId } = useStudioStore();
   const { pushToast } = useUiStore();
@@ -126,14 +129,17 @@ export function MediaBinSubView({
           </select>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowNew((v) => !v)}
-          className="h-8 px-3 rounded-xs bg-[#E1392B] hover:bg-[#c83024] text-white text-xs font-semibold inline-flex items-center gap-1.5"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Studio Clip</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <DataExportButton entity="clips" label="Clips" />
+          <button
+            type="button"
+            onClick={() => setShowNew((v) => !v)}
+            className="h-8 px-3 rounded-xs bg-[#E1392B] hover:bg-[#c83024] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Studio Clip</span>
+          </button>
+        </div>
       </div>
 
       {showNew && (
@@ -207,12 +213,25 @@ export function MediaBinSubView({
         </form>
       )}
 
+      <MediaBinBatchBar
+        totalCount={filtered.length}
+        selectedIds={batchSelectedIds.filter((id) => filtered.some((c) => c.id === id))}
+        onToggleSelectAll={() => {
+          const filteredIds = filtered.map((c) => c.id);
+          const allPicked =
+            filteredIds.length > 0 && filteredIds.every((id) => batchSelectedIds.includes(id));
+          setBatchSelectedIds(allPicked ? [] : filteredIds);
+        }}
+        onClearSelection={() => setBatchSelectedIds([])}
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
         {filtered.map((clip) => {
           const health = clip.clipHealth as unknown as ClipHealthScore | null;
           const comp = clip.complianceFlags as unknown as ComplianceCheckResult | null;
           const overall = Number(health?.overallScore ?? health?.overall ?? 0);
           const isSelected = clip.id === selectedClipId;
+          const isBatchChecked = batchSelectedIds.includes(clip.id);
           const qaClass = QA_BADGE_MAP[clip.qaStatus] || QA_BADGE_MAP.pending;
 
           return (
@@ -225,16 +244,46 @@ export function MediaBinSubView({
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-mono text-[10px] text-slate-500 uppercase flex items-center gap-1.5">
-                    <Film className="w-3 h-3 text-[#E1392B]" />
-                    <span>
-                      {clip.sourcePlatform} · {clip.durationSec}s · {clip.contentFormat}
-                    </span>
+                <div className="flex items-start gap-2 min-w-0">
+                  <input
+                    type="checkbox"
+                    checked={isBatchChecked}
+                    onChange={() =>
+                      setBatchSelectedIds((prev) =>
+                        isBatchChecked ? prev.filter((id) => id !== clip.id) : [...prev, clip.id]
+                      )
+                    }
+                    aria-label={`Select clip ${clip.title}`}
+                    className="mt-1 accent-[#E1392B] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-mono text-[10px] text-slate-500 uppercase flex items-center gap-1.5 flex-wrap">
+                      <Film className="w-3 h-3 text-[#E1392B]" />
+                      <span>
+                        {clip.sourcePlatform} · {clip.durationSec}s · {clip.contentFormat}
+                      </span>
+                      {clip.variantLabel && (
+                        <span className="px-1 py-0.2 rounded-[2px] bg-sky-500/15 text-sky-500 font-semibold">
+                          {clip.variantLabel}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="font-display text-sm font-bold truncate mt-1">{clip.title}</h4>
+                    {Array.isArray(clip.tags) && clip.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {clip.tags.slice(0, 4).map((t) => (
+                          <span
+                            key={t}
+                            className="px-1.5 py-0.2 rounded-[2px] bg-[#F3F5F8] dark:bg-[#0E1117] border border-[#CDD5E0] dark:border-[#252C3B] font-mono text-[9px] text-slate-500"
+                          >
+                            #{t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <h4 className="font-display text-sm font-bold truncate mt-1">{clip.title}</h4>
                 </div>
-                <span className={`px-1.5 py-0.5 rounded-[2px] border font-mono text-[10px] uppercase ${qaClass}`}>
+                <span className={`px-1.5 py-0.5 rounded-[2px] border font-mono text-[10px] uppercase shrink-0 ${qaClass}`}>
                   {clip.qaStatus}
                 </span>
               </div>

@@ -42,6 +42,9 @@ export function mapClipRow(row: typeof clips.$inferSelect): ClipRecord {
     seo: row.seoJson ?? null,
     complianceFlags: row.complianceFlagsJson ?? null,
     trialReelGroupId: row.trialReelGroupId,
+    parentClipId: row.parentClipId ?? null,
+    variantLabel: row.variantLabel ?? null,
+    tags: Array.isArray(row.tagsJson) ? row.tagsJson : [],
     assignedChannelId: row.assignedChannelId,
     publishStatus: row.publishStatus as ClipRecord["publishStatus"],
     scheduledFor: row.scheduledFor,
@@ -222,6 +225,8 @@ export function updateClipRecord(
       ...(Array.isArray(patch.brollCues) ? { brollCuesJson: patch.brollCues } : {}),
       ...(Array.isArray(patch.carouselSlides) ? { carouselSlidesJson: patch.carouselSlides } : {}),
       ...(Array.isArray(patch.reviewNotes) ? { reviewNotesJson: patch.reviewNotes } : {}),
+      ...(Array.isArray(patch.tags) ? { tagsJson: patch.tags } : {}),
+      ...(typeof patch.variantLabel === "string" ? { variantLabel: patch.variantLabel } : {}),
       ...(patch.seo && typeof patch.seo === "object"
         ? { seoJson: { ...(existing.seoJson || {}), ...(patch.seo as Record<string, unknown>) } }
         : {}),

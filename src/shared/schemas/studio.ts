@@ -145,6 +145,9 @@ export const voiceoverMasterSchema = z.object({
 
 export const renderVideoRequestSchema = z.object({
   aspectRatio: z.enum(["9:16", "16:9"]).optional().default("9:16"),
+  renderProfileId: z
+    .enum(["shorts_rapid_9x16", "tiktok_rewards_9x16", "longform_16x9", "fast_draft_proxy"])
+    .optional(),
   durationSec: z.number().min(3).max(1800).optional(),
   engineId: z.string().trim().min(1).max(60).optional().default("ffmpeg-local"),
   autoShiftCollisionMargin: z.boolean().optional().default(true),

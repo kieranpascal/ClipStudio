@@ -7,6 +7,7 @@ import {
   useVaultSecrets,
 } from "../../api/auth";
 import { useSystemAudit } from "../../api/system";
+import { DataExportButton } from "../../components/chrome/DataExportButton";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -142,14 +143,17 @@ export function SecurityAuditSubView() {
           title={`Immutable Audit Log Explorer (${filteredLogs.length})`}
           detail="Every ASK gate, secret write, publish & backup event"
           rightSlot={
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                value={auditSearch}
-                onChange={(e) => setAuditSearch(e.target.value)}
-                placeholder="Filter audit logs..."
-                className="h-8 pl-8 pr-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs"
-              />
+            <div className="flex items-center gap-2">
+              <DataExportButton entity="audit_logs" label="Audit Logs" />
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  value={auditSearch}
+                  onChange={(e) => setAuditSearch(e.target.value)}
+                  placeholder="Filter audit logs..."
+                  className="h-8 pl-8 pr-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] text-xs"
+                />
+              </div>
             </div>
           }
         />

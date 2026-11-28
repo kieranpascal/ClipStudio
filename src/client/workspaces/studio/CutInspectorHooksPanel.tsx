@@ -27,6 +27,7 @@ import {
   useGradeHookMutation,
   useTrialReelHooksMutation,
 } from "../../api/studio";
+import { useSmartCtaMutation } from "../../api/phase9aRevenue";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -43,6 +44,9 @@ export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
   const trialHooks = useTrialReelHooksMutation();
   const complianceCheck = useComplianceCheckMutation();
   const applyDisclosure = useApplyDisclosureMutation();
+  const smartCtaMut = useSmartCtaMutation();
+  const seoMeta = (clip.seo || {}) as Record<string, unknown>;
+  const smartCtaInfo = (seoMeta.smartCta || null) as { ctaCopy?: string; pinnedCommentText?: string } | null;
 
   const hookGrade = clip.hookGrade as unknown as HookGradeResult | null;
   const trialVariants = (
@@ -312,6 +316,48 @@ export function CutInspectorHooksPanel({ clip }: { clip: ClipRecord }) {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </section>
+
+      {/* 4. Smart CTA & Native Commerce Tag Auto-Injector */}
+      <section className="p-3.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="font-mono text-[10px] text-emerald-700 dark:text-[#10B981] font-semibold">
+              SMART CTA &amp; NATIVE COMMERCE TAG INJECTOR
+            </div>
+            <div className="text-[11px] text-slate-500">
+              Auto-matches niche/script to top-EPC /go or /lp slug + Amazon ASIN / TikTok Shop SKU.
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={smartCtaMut.isPending}
+            onClick={async () => {
+              const res = await smartCtaMut.mutateAsync({ clipId: clip.id });
+              pushToast({
+                title: `Smart CTA Injected (${res.matchedOffer.partnerName})`,
+                detail: res.ctaCopy,
+                tone: "emerald",
+              });
+            }}
+            className="h-7 px-3 rounded-xs bg-[#10B981] text-[#080A0F] font-bold text-[11px] inline-flex items-center gap-1"
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>{smartCtaMut.isPending ? "Matching..." : "Auto-Inject Smart CTA"}</span>
+          </button>
+        </div>
+
+        {smartCtaInfo?.ctaCopy && (
+          <div className="p-2.5 rounded-xs border border-[#10B981]/30 bg-white dark:bg-[#151922] space-y-1 text-[11px]">
+            <div className="font-semibold text-[#0B1120] dark:text-[#F8FAFC]">{smartCtaInfo.ctaCopy}</div>
+            <div className="font-mono text-[10px] text-slate-500 flex flex-wrap gap-2">
+              {Boolean(seoMeta.ctaLinkSlug) && <span>/go/{String(seoMeta.ctaLinkSlug)}</span>}
+              {Boolean(seoMeta.bridgePageSlug) && <span>/lp/{String(seoMeta.bridgePageSlug)}</span>}
+              {Boolean(seoMeta.amazonAsin) && <span>ASIN:{String(seoMeta.amazonAsin)}</span>}
+              {Boolean(seoMeta.tiktokShopSku) && <span>SKU:{String(seoMeta.tiktokShopSku)}</span>}
+            </div>
           </div>
         )}
       </section>

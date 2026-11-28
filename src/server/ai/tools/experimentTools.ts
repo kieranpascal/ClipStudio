@@ -14,6 +14,7 @@ import {
   getGrowthVelocityAndForecast,
 } from "../../modules/experiments/analyticsSankeyVelocity";
 import { rebalanceExperimentWeights } from "../../modules/experiments/routingService";
+import { getReadyExperimentWinners } from "../../modules/experiments/readyWinnersService";
 import {
   createExperiment,
   getExperimentById,
@@ -144,6 +145,24 @@ export const EXPERIMENT_TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = 
       return {
         summary: `Promoted winner "${promoted.winnerArmId}" from ${targetId} into SelfMem rule ${promoted.ruleId}.`,
         output: promoted,
+      };
+    },
+  },
+  get_ready_experiment_winners: {
+    name: "get_ready_experiment_winners",
+    label: "Check Statistically Ready Winners",
+    category: "experiments",
+    description:
+      "Find active A/B or Thompson Sampling experiments that cleared minSampleSize and >=90% confidence or win probability.",
+    gatePolicy: "AUTO",
+    estCostUsd: 0,
+    inputSchema: z.object({}),
+    formatPreview: () => "Scan active experiments for statistically ready winners (>=90% confidence & minSampleSize).",
+    execute: async () => {
+      const res = getReadyExperimentWinners();
+      return {
+        summary: `Found ${res.count} experiment(s) statistically ready to promote to SelfMem.`,
+        output: res,
       };
     },
   },

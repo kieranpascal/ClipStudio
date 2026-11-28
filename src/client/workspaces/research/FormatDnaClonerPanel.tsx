@@ -1,4 +1,4 @@
-import { BookmarkCheck, Dna, Film, Link2, Loader2 } from "lucide-react";
+import { BookmarkCheck, Dna, Film, Link2, Loader2, Rocket } from "lucide-react";
 import { useState } from "react";
 import type { CounterClipResult, FormatDnaResult } from "../../../shared/types";
 import {
@@ -15,6 +15,7 @@ interface FormatDnaClonerPanelProps {
 
 export function FormatDnaClonerPanel({ onClipCreated }: FormatDnaClonerPanelProps) {
   const pushToast = useUiStore((s) => s.pushToast);
+  const launchMissionFromContext = useUiStore((s) => s.launchMissionFromContext);
   const extractMutation = useExtractFormatDnaMutation();
   const saveMutation = useSaveFormatDnaMutation();
   const counterClipMutation = useCounterClipMutation();
@@ -190,6 +191,20 @@ export function FormatDnaClonerPanel({ onClipCreated }: FormatDnaClonerPanelProp
                   >
                     <Film className="w-3.5 h-3.5" />
                     <span>Spin Up Counter-Clip</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      launchMissionFromContext({
+                        prompt: `Recreate Format DNA "${result.dna.title}" (${result.dna.hookArchetype}): ${result.dna.monetizationAngle}`,
+                        nicheFocus: result.dna.niche || niche,
+                        sourceLabel: `Format DNA: ${result.dna.title.slice(0, 44)}`,
+                      })
+                    }
+                    className="h-7 px-2.5 rounded-xs border border-[#E1392B]/50 text-[#E1392B] text-[11px] font-semibold inline-flex items-center gap-1"
+                  >
+                    <Rocket className="w-3.5 h-3.5" />
+                    <span>Launch Mission</span>
                   </button>
                 </div>
               </div>

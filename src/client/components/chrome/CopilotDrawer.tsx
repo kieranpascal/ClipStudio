@@ -9,6 +9,7 @@ import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
 import { CopilotApprovalCard } from "./CopilotApprovalCard";
 import { CopilotMessageCard } from "./CopilotMessageCard";
+import { getAdaptiveCopilotChips } from "./copilotQuickChips";
 
 export function CopilotDrawer() {
   const {
@@ -137,6 +138,13 @@ export function CopilotDrawer() {
     .filter(Boolean)
     .join(" · ");
 
+  const adaptiveChips = getAdaptiveCopilotChips(
+    activeWorkspace,
+    dashboardLens,
+    selectedEntity,
+    selectedClipId
+  );
+
   return (
     <aside
       style={{ width: `${width}px` }}
@@ -225,28 +233,6 @@ export function CopilotDrawer() {
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
-        {/* Quick Prompt Chips */}
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { label: "Summarize Dashboard (AUTO)", prompt: "Summarize live dashboard metrics" },
-            { label: "Draft Hooks (AUTO)", prompt: "Draft 3 hooks and script beats for the current clip" },
-            { label: "Reflect Hook (AUTO)", prompt: "Run 2-pass grounded reflection on hook for current clip" },
-            { label: "Launch Mission (AUTO)", prompt: "Launch a 12-stage tech-ai mission with approval gates" },
-            { label: "Publish Clip (ASK)", prompt: "Publish the latest clip live" },
-            { label: "Send Broadcast (ASK)", prompt: "Send email broadcast to active subscribers" },
-          ].map((chip) => (
-            <button
-              key={chip.label}
-              type="button"
-              disabled={!user || chatMutation.isPending}
-              onClick={() => sendMessage(chip.prompt)}
-              className="px-2 py-1 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] hover:border-[#E1392B] text-[10px] font-mono text-slate-600 dark:text-slate-300"
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-
         {/* Pending ASK Gates Synced from SQLite */}
         {pendingApprovals.length > 0 && messages.length === 0 && (
           <div className="space-y-2">
@@ -281,8 +267,27 @@ export function CopilotDrawer() {
         ))}
       </div>
 
-      {/* Input Footer */}
+      {/* Input Footer + Workspace-Adaptive Quick Chips */}
       <div className="p-3 border-t border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] space-y-2">
+        <div className="flex flex-wrap gap-1">
+          {adaptiveChips.map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              disabled={!user || chatMutation.isPending}
+              onClick={() =>
+                sendMessage(
+                  chip.prompt,
+                  undefined,
+                  chip.toolName ? { name: chip.toolName, args: chip.toolArgs || {} } : undefined
+                )
+              }
+              className="px-2 py-0.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] hover:border-[#E1392B] text-[10px] font-mono text-slate-700 dark:text-slate-300 disabled:opacity-50"
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
         <div className="flex gap-2">
           <textarea
             rows={2}

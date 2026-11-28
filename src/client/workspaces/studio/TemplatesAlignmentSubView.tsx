@@ -25,6 +25,7 @@ import {
   useStudioCapabilitiesQuery,
 } from "../../api/studio";
 import { useUiStore } from "../../stores/uiStore";
+import { PresetPackPortabilityCard } from "./PresetPackPortabilityCard";
 
 const CORE_TEMPLATES: Array<{ id: LayoutTemplate; name: string; spec: string }> = [
   { id: "split-stack", name: "Split Stack 36/64", spec: "Top cam + bottom 16:9 crop" },
@@ -65,6 +66,8 @@ export function TemplatesAlignmentSubView({
 
   return (
     <div className="p-5 space-y-5 text-xs">
+      <PresetPackPortabilityCard />
+
       {/* 6 Core Templates + Batch Applier */}
       <section className="p-4 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

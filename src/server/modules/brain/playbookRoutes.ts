@@ -11,6 +11,7 @@ import {
   promoteFeedbackSchema,
   promptPreviewQuerySchema,
   reflectDraftSchema,
+  rollbackPlaybookRuleSchema,
   trainingFeedbackSchema,
 } from "../../../shared/schemas";
 import {
@@ -29,6 +30,7 @@ import {
   replacePlaybookRule,
   updatePlaybookRule,
 } from "../../ai/selfMem";
+import { getPlaybookRuleLineage, rollbackPlaybookRule } from "../../ai/selfMemLineage";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import {
   createSwipeFileEntry,
@@ -176,6 +178,40 @@ export function createPlaybookRouter(): Router {
     }
     sendOk(res, { deleted: true, id: String(req.params.id) });
   });
+
+  router.get("/playbook/:id/lineage", validateParams(idParamSchema), (req, res) => {
+    const lineage = getPlaybookRuleLineage(String(req.params.id));
+    if (!lineage) {
+      sendError(res, 404, "RULE_NOT_FOUND", "Playbook rule not found");
+      return;
+    }
+    sendOk(res, lineage);
+  });
+
+  router.post(
+    "/playbook/:id/rollback",
+    validateParams(idParamSchema),
+    validateBody(rollbackPlaybookRuleSchema),
+    (req, res) => {
+      try {
+        const outcome = rollbackPlaybookRule(
+          String(req.params.id),
+          req.body.targetRuleId,
+          req.body.rationale,
+          "user",
+          req.auth?.user.id
+        );
+        if (!outcome) {
+          sendError(res, 404, "RULE_NOT_FOUND", "Playbook rule not found");
+          return;
+        }
+        sendOk(res, outcome, 201);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Rollback failed";
+        sendError(res, 400, "ROLLBACK_FAILED", msg);
+      }
+    }
+  );
 
   router.get("/prompt-preview", (req, res) => {
     const parsed = promptPreviewQuerySchema.safeParse({

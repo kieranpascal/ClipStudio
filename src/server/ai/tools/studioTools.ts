@@ -4,6 +4,7 @@ import { db } from "../../db/client";
 import { clips } from "../../db/schema";
 import { graduateShortToLongForm } from "../../modules/longform/service";
 import { generateCarouselDeck } from "../../modules/studio/carouselService";
+import { forkClipVariant } from "../../modules/studio/batchForkService";
 import { gradeClipHook } from "../../modules/studio/clipScoringService";
 import {
   generateTrialReelHooks,
@@ -163,6 +164,30 @@ export const STUDIO_TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
       );
       return {
         summary: `Graduated clip ${clipId} into ${res.blueprint.targetDurationMin}m Long-Form blueprint ${res.blueprint.id} (${res.blueprint.chapters?.length ?? 0} chapters).`,
+        output: res,
+      };
+    },
+  },
+  fork_clip_variant: {
+    name: "fork_clip_variant",
+    label: "Fork Clip Variant & Register A/B",
+    category: "studio",
+    description: "Clone an existing clip into a linked variant and optionally register a video_hook_ab experiment.",
+    gatePolicy: "AUTO",
+    estCostUsd: 0,
+    inputSchema: z.object({
+      clipId: z.string().trim().min(1).optional(),
+      variantLabel: z.string().trim().min(1).max(80).optional(),
+      hookBannerText: z.string().trim().min(1).max(120).optional(),
+      createExperiment: z.boolean().optional().default(true),
+    }),
+    formatPreview: (args) =>
+      `Fork variant "${args.variantLabel || "Variant B"}" from clip ${args.clipId || "(latest clip)"}${args.createExperiment !== false ? " and register Hook A/B test" : ""}.`,
+    execute: async (args, ctx) => {
+      const clipId = resolveTargetClipId(args.clipId);
+      const res = forkClipVariant(clipId, args, ctx.actor, ctx.userId);
+      return {
+        summary: `Forked clip ${res.forkedClip.id} (${res.forkedClip.variantLabel}) from ${clipId}${res.experiment ? ` + linked experiment ${res.experiment.id}` : ""}.`,
         output: res,
       };
     },

@@ -7,6 +7,7 @@ import {
   useUpdateBountyMutation,
   type BountiesListResponse,
 } from "../../api/affiliates";
+import { DataExportButton } from "../../components/chrome/DataExportButton";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -91,14 +92,17 @@ export function ClippingBountiesSubView({ data }: { data?: BountiesListResponse 
           title="Paid Clipping Bounties & Content Rewards Pools"
           detail="Whop & brand CPM pools · projected vs verified payouts capped per clip"
           rightSlot={
-            <button
-              type="button"
-              onClick={() => setShowForm((v) => !v)}
-              className="h-8 px-3 rounded-xs bg-[#E1392B] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#c83024]"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{showForm ? "Cancel" : "New Bounty Pool"}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <DataExportButton entity="bounties" label="Bounties" />
+              <button
+                type="button"
+                onClick={() => setShowForm((v) => !v)}
+                className="h-8 px-3 rounded-xs bg-[#E1392B] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#c83024]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{showForm ? "Cancel" : "New Bounty Pool"}</span>
+              </button>
+            </div>
           }
         />
 

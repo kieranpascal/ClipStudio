@@ -10,6 +10,7 @@ import {
   useImportAttributionCsvMutation,
   useRecordCouponMutation,
 } from "../../api/affiliates";
+import { DataExportButton } from "../../components/chrome/DataExportButton";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -356,11 +357,8 @@ export function CloakerAttributionSubView({ offers }: { offers: AffiliateOfferRe
         <StudioSectionHeader
           zone="telemetry"
           title="Immutable SQLite Attribution Events Ledger"
-          detail={
-            summary
-              ? `${summary.clicks} clicks · ${summary.conversions} conversions · ${summary.clawbacks} clawbacks · Net $${summary.netRevenueUsd.toFixed(2)}`
-              : "Live events"
-          }
+          detail={summary ? `${summary.clicks} clicks · ${summary.conversions} conv · $${summary.netRevenueUsd.toFixed(2)}` : "Live events"}
+          rightSlot={<DataExportButton entity="attribution_events" label="Attribution" />}
         />
         <div className="overflow-x-auto max-h-64">
           <table className="w-full text-left text-xs font-mono">

@@ -11,6 +11,7 @@ import {
   useSubscribersQuery,
   useUnsubscribeSubscriberMutation,
 } from "../../api/funnels";
+import { DataExportButton } from "../../components/chrome/DataExportButton";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 import { EmailSandboxPanel } from "./EmailSandboxPanel";
@@ -234,6 +235,7 @@ export function EmailSequencesSubView() {
           zone="telemetry"
           title="Owned Subscribers"
           detail={`${subscribers.length} contacts`}
+          rightSlot={<DataExportButton entity="subscribers" label="Subscribers" />}
         />
         <div className="overflow-x-auto max-h-48">
           <table className="w-full text-left text-xs font-mono">

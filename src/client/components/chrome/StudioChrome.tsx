@@ -67,11 +67,11 @@ export function StudioKpiStrip({ items }: { items: StudioKpiItem[] }) {
       {items.map((item) => {
         const valueClass =
           item.tone === "emerald"
-            ? "text-[#10B981]"
+            ? "text-emerald-700 dark:text-[#10B981]"
             : item.tone === "crimson"
-              ? "text-[#E1392B]"
+              ? "text-[#C8281D] dark:text-[#E1392B]"
               : item.tone === "amber"
-                ? "text-[#F59E0B]"
+                ? "text-amber-700 dark:text-[#F59E0B]"
                 : "text-[#0B1120] dark:text-[#F8FAFC]";
 
         return (
@@ -107,13 +107,15 @@ export function StudioSubNavBar<T extends string>({
 }) {
   return (
     <div className="px-5 border-b border-[#CDD5E0] dark:border-[#252C3B] bg-[#E8ECF3] dark:bg-[#080A0F] flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-1 overflow-x-auto">
+      <div className="flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="Workspace sections">
         {tabs.map((tab) => {
           const active = value === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => onChange(tab.id)}
               className={`relative h-10 px-3 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 active

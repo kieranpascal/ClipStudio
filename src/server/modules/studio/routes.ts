@@ -20,6 +20,7 @@ import { sendError, sendOk, validateBody, validateParams } from "../../middlewar
 import { LOUDNESS_PRESETS, masterVoiceoverWav } from "../../render/audioDsp";
 import { probeFfmpegCapabilities } from "../../render/ffmpegProbe";
 import { listRenderEngines } from "../../render/types";
+import { createStudioPhase9aRouter } from "./phase9aRoutes";
 import { transcribeWithLocalWhisper } from "../../render/whisperTranscribe";
 import {
   exportCarouselDeck,
@@ -65,6 +66,7 @@ const noteParamSchema = z.object({
 
 export function createStudioRouter(): Router {
   const router = Router();
+  router.use(createStudioPhase9aRouter());
 
   router.get("/capabilities", async (_req, res) => {
     const renderProbe = await probeFfmpegCapabilities();

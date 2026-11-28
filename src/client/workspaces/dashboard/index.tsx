@@ -7,6 +7,7 @@ import {
   StudioPageHeader,
   StudioSubNavBar,
 } from "../../components/chrome/StudioChrome";
+import { ReadyWinnersBanner } from "../../components/chrome/ReadyWinnersBanner";
 import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
 import { AiBrainLens } from "./AiBrainLens";
@@ -198,6 +199,8 @@ export function DashboardWorkspace() {
           <span>{data.forecastDisclaimer}</span>
         </div>
       )}
+
+      <ReadyWinnersBanner />
 
       {summaryQuery.isLoading && !data ? (
         <div className="p-8 text-xs font-mono text-slate-500">

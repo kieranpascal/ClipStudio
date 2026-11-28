@@ -1,6 +1,7 @@
 import { Check, FastForward, Play, Rocket, ShieldAlert, Sparkles, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { MissionAutonomyMode } from "../../../shared/types";
+import { useOffersQuery } from "../../api/affiliates";
 import { useBrainApprovals, useResolveApprovalMutation } from "../../api/brain";
 import {
   useAdvanceMissionMutation,
@@ -9,10 +10,13 @@ import {
   useUpdateMissionConfigMutation,
 } from "../../api/missions";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
+import { useUiStore } from "../../stores/uiStore";
 import { MissionStageGrid } from "./MissionStageGrid";
 
 export function MissionsSubView() {
+  const { pendingMissionDraft, setPendingMissionDraft } = useUiStore();
   const missionsQuery = useMissionsList(true);
+  const offersQuery = useOffersQuery();
   const approvalsQuery = useBrainApprovals(true, "pending");
   const startMutation = useStartMissionMutation();
   const advanceMutation = useAdvanceMissionMutation();
@@ -21,6 +25,7 @@ export function MissionsSubView() {
 
   const missions = missionsQuery.data?.missions || [];
   const presets = missionsQuery.data?.presets || [];
+  const offers = offersQuery.data?.offers || [];
   const [selectedMissionId, setSelectedMissionId] = useState<string>("");
 
   const [prompt, setPrompt] = useState(
@@ -29,6 +34,14 @@ export function MissionsSubView() {
   const [nicheFocus, setNicheFocus] = useState("tech-ai");
   const [autonomyMode, setAutonomyMode] = useState<MissionAutonomyMode>("approval-gates");
   const [scheduleCadence, setScheduleCadence] = useState("manual");
+  const [targetOfferId, setTargetOfferId] = useState("");
+
+  useEffect(() => {
+    if (!pendingMissionDraft) return;
+    setPrompt(pendingMissionDraft.prompt);
+    if (pendingMissionDraft.nicheFocus) setNicheFocus(pendingMissionDraft.nicheFocus);
+    if (pendingMissionDraft.targetOfferId) setTargetOfferId(pendingMissionDraft.targetOfferId);
+  }, [pendingMissionDraft]);
 
   const activeMission =
     missions.find((m) => m.id === selectedMissionId) || missions[0] || null;
@@ -41,9 +54,13 @@ export function MissionsSubView() {
 
   const handleLaunch = () => {
     if (prompt.trim().length < 3) return;
+    const chosenOffer = offers.find((o) => o.id === targetOfferId);
+    const enrichedPrompt = chosenOffer
+      ? `${prompt.trim()} [Target Affiliate Offer: ${chosenOffer.partnerName} — ${chosenOffer.offerHook}]`
+      : prompt.trim();
     startMutation.mutate(
       {
-        prompt: prompt.trim(),
+        prompt: enrichedPrompt,
         nicheFocus,
         autonomyMode,
         scheduleCadence,
@@ -52,6 +69,7 @@ export function MissionsSubView() {
       {
         onSuccess: (res) => {
           setSelectedMissionId(res.mission.id);
+          setPendingMissionDraft(null);
         },
       }
     );
@@ -66,6 +84,21 @@ export function MissionsSubView() {
           title="12-Stage Autonomous Mission Launcher"
           detail="Backed by Hybrid AI Router, SelfMem Prompt Compiler, 2-Pass Reflection & SQLite mutations"
         />
+
+        {pendingMissionDraft && (
+          <div className="p-2.5 rounded-xs border border-[#10B981]/50 bg-[#10B981]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-mono text-[11px] text-emerald-700 dark:text-[#10B981] font-semibold">
+              PRE-FILLED FROM: {pendingMissionDraft.sourceLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPendingMissionDraft(null)}
+              className="text-[11px] font-mono text-slate-500 hover:text-[#E1392B]"
+            >
+              Clear Context
+            </button>
+          </div>
+        )}
 
         {presets.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -129,18 +162,36 @@ export function MissionsSubView() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-          <div className="flex items-center gap-2">
-            <span>Schedule Cadence:</span>
-            <select
-              value={scheduleCadence}
-              onChange={(e) => setScheduleCadence(e.target.value)}
-              aria-label="Schedule cadence"
-              className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] text-[11px]"
-            >
-              <option value="manual">Manual</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-            </select>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span>Schedule Cadence:</span>
+              <select
+                value={scheduleCadence}
+                onChange={(e) => setScheduleCadence(e.target.value)}
+                aria-label="Schedule cadence"
+                className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] text-[11px]"
+              >
+                <option value="manual">Manual</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span>Target Offer:</span>
+              <select
+                value={targetOfferId}
+                onChange={(e) => setTargetOfferId(e.target.value)}
+                aria-label="Target affiliate offer"
+                className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F8FAFC] dark:bg-[#0E1117] text-[11px] max-w-[200px]"
+              >
+                <option value="">Auto-match top EPC offer</option>
+                {offers.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.partnerName} (${o.estEpcUsd.toFixed(2)} EPC)
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           {missions.length > 0 && (
             <div className="flex items-center gap-2">

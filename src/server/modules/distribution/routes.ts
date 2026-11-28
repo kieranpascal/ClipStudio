@@ -24,6 +24,7 @@ import {
   scheduleClipInQueue,
   triggerClipPublish,
 } from "./queueService";
+import { getClipPublishReadiness } from "./readinessService";
 import {
   deleteSyndicationRule,
   dryRunSyndicationRule,
@@ -41,6 +42,28 @@ export function createDistributionRouter(): Router {
   router.get("/queue", (_req, res) => {
     sendOk(res, { items: getPublishQueue() });
   });
+
+  router.get(
+    "/queue/:clipId/readiness",
+    validateParams(clipIdParamSchema),
+    (req, res) => {
+      try {
+        const targetPlatform =
+          typeof req.query.platform === "string" && req.query.platform.trim()
+            ? req.query.platform.trim()
+            : undefined;
+        const readiness = getClipPublishReadiness(req.params.clipId, targetPlatform);
+        sendOk(res, readiness);
+      } catch (err) {
+        sendError(
+          res,
+          404,
+          "NOT_FOUND",
+          err instanceof Error ? err.message : "Clip not found"
+        );
+      }
+    }
+  );
 
   router.post("/queue/schedule", validateBody(scheduleClipSchema), (req, res) => {
     try {

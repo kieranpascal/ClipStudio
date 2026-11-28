@@ -3,6 +3,9 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   enqueueJobSchema,
+  exportEntityParamSchema,
+  exportFormatQuerySchema,
+  globalSearchQuerySchema,
   workspaceConfigKeySchema,
   workspaceConfigPutSchema,
 } from "../../../shared/schemas";
@@ -25,6 +28,8 @@ import { jobQueue } from "../../jobs/queue";
 import { jobScheduler } from "../../jobs/scheduler";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { writeAuditLog } from "../auth/audit";
+import { readExportableRows, serializeRowsToCsv } from "./exportService";
+import { getSystemDiagnostics, searchGlobalEntities } from "./phase9aService";
 import { createSystemPhase8Router } from "./remoteBackupsRoutes";
 import { runIdempotentDemoSeed } from "./seedDemo";
 
@@ -153,6 +158,53 @@ export function createSystemRouter(): Router {
       }));
     sendOk(res, { logs });
   });
+
+  router.get("/search", (req, res) => {
+    const parsed = globalSearchQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message || "Invalid search query");
+      return;
+    }
+    sendOk(res, searchGlobalEntities(parsed.data.q, parsed.data.limit));
+  });
+
+  router.get("/diagnostics", async (_req, res, next) => {
+    try {
+      const diagnostics = await getSystemDiagnostics();
+      sendOk(res, diagnostics);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get(
+    "/export/:entity",
+    validateParams(exportEntityParamSchema),
+    (req, res) => {
+      const parsed = exportFormatQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message || "Invalid format");
+        return;
+      }
+      const entity = exportEntityParamSchema.parse(req.params).entity;
+      const format = parsed.data.format;
+      const rows = readExportableRows(entity);
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const filename = `clipstudio-${entity}-${stamp}.${format}`;
+
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+
+      if (format === "json") {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.status(200).send(JSON.stringify({ entity, count: rows.length, exportedAt: new Date().toISOString(), rows }, null, 2));
+        return;
+      }
+
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.status(200).send(serializeRowsToCsv(rows));
+    }
+  );
 
   router.post("/seed-demo", (req, res) => {
     if (req.auth?.user.role !== "owner") {

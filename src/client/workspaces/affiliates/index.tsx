@@ -16,15 +16,18 @@ import {
   StudioPageHeader,
   StudioSubNavBar,
 } from "../../components/chrome/StudioChrome";
+import { DataExportButton } from "../../components/chrome/DataExportButton";
 import { BridgePagesSubView } from "./BridgePagesSubView";
 import { ClippingBountiesSubView } from "./ClippingBountiesSubView";
 import { CloakerAttributionSubView } from "./CloakerAttributionSubView";
 import { EmailSequencesSubView } from "./EmailSequencesSubView";
+import { EpcLeaderboardPanel } from "./EpcLeaderboardPanel";
 import { OffersVaultSubView } from "./OffersVaultSubView";
 import { SponsorsMediaKitSubView } from "./SponsorsMediaKitSubView";
 
 type AffiliatesSubViewId =
   | "vault"
+  | "leaderboard"
   | "bounties"
   | "cloaker"
   | "bridge"
@@ -64,15 +67,18 @@ export function AffiliatesWorkspace() {
           { label: `$${netRev.toFixed(2)} LIVE NET`, emphasis: "emerald" },
         ]}
         actions={
-          <a
-            href="/mediakit"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="h-8 px-3 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#10B981]"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-[#10B981]" />
-            <span>Live /mediakit</span>
-          </a>
+          <div className="flex items-center gap-2">
+            <DataExportButton entity="offers" label="Offers" />
+            <a
+              href="/mediakit"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-8 px-3 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[#10B981]"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#10B981]" />
+              <span>Live /mediakit</span>
+            </a>
+          </div>
         }
       />
 
@@ -114,6 +120,7 @@ export function AffiliatesWorkspace() {
         onChange={setSubView}
         tabs={[
           { id: "vault", label: "Dual-Track Vault", count: offers.length },
+          { id: "leaderboard", label: "EPC & LTV Leaderboard" },
           { id: "bounties", label: "Clipping Bounties", count: bountiesData?.bounties.length || 0 },
           { id: "cloaker", label: "/go & Attribution", count: linksCount },
           { id: "bridge", label: "Bridge Pages (/lp)", count: pagesCount },
@@ -131,6 +138,7 @@ export function AffiliatesWorkspace() {
         ) : (
           <>
             {subView === "vault" && <OffersVaultSubView data={offersData} />}
+            {subView === "leaderboard" && <EpcLeaderboardPanel />}
             {subView === "bounties" && <ClippingBountiesSubView data={bountiesData} />}
             {subView === "cloaker" && <CloakerAttributionSubView offers={offers} />}
             {subView === "bridge" && <BridgePagesSubView offers={offers} sequences={sequences} />}

@@ -1,8 +1,10 @@
+import { GitBranch } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ClipRecord } from "../../../shared/types";
 import { useUpdateClipMutation } from "../../api/studio";
 import { useStudioStore } from "../../stores/studioStore";
 import { useUiStore } from "../../stores/uiStore";
+import { ClipVariantDiffDrawer } from "./ClipVariantDiffDrawer";
 import { CutInspectorCaptionsAudioPanel } from "./CutInspectorCaptionsAudioPanel";
 import { CutInspectorHooksPanel } from "./CutInspectorHooksPanel";
 import { CutRenderDock } from "./CutRenderDock";
@@ -18,6 +20,7 @@ export function CutStudioSubView({
   onSelectClip: (clipId: string) => void;
 }) {
   const [inspectorTab, setInspectorTab] = useState<"hooks" | "captions">("hooks");
+  const [diffDrawerOpen, setDiffDrawerOpen] = useState(false);
   const { draft, isPlaying, setIsPlaying, setPlayheadSec, loadDraftFromClip } =
     useStudioStore();
   const { pushToast } = useUiStore();
@@ -84,6 +87,14 @@ export function CutStudioSubView({
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() => setDiffDrawerOpen(true)}
+            className="h-8 px-2.5 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] hover:border-[#E1392B] text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <GitBranch className="w-3.5 h-3.5 text-[#E1392B]" />
+            <span>Fork &amp; Diff Variants</span>
+          </button>
         </div>
 
         <div className="inline-flex rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#E8ECF3] dark:bg-[#080A0F] p-0.5 text-xs">
@@ -130,6 +141,13 @@ export function CutStudioSubView({
       </div>
 
       <CutRenderDock clip={activeClip} />
+
+      <ClipVariantDiffDrawer
+        open={diffDrawerOpen}
+        activeClip={activeClip}
+        onClose={() => setDiffDrawerOpen(false)}
+        onSelectClip={onSelectClip}
+      />
     </div>
   );
 }

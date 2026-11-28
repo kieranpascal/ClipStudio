@@ -21,6 +21,17 @@ export interface ToastItem {
   tone: "emerald" | "crimson" | "amber" | "default";
 }
 
+export interface ToastHistoryItem extends ToastItem {
+  createdAt: string;
+}
+
+export interface PendingMissionDraft {
+  prompt: string;
+  nicheFocus: string;
+  sourceLabel: string;
+  targetOfferId?: string;
+}
+
 interface UiState {
   activeWorkspace: WorkspaceId;
   activeSubView: string | null;
@@ -31,10 +42,14 @@ interface UiState {
   theme: ThemeMode;
   selectedEntity: SelectedEntityContext | null;
   toasts: ToastItem[];
+  toastHistory: ToastHistoryItem[];
   commandBarOpen: boolean;
   authModalOpen: boolean;
   vaultModalOpen: boolean;
   settingsModalOpen: boolean;
+  activityDrawerOpen: boolean;
+  shortcutsModalOpen: boolean;
+  pendingMissionDraft: PendingMissionDraft | null;
   setActiveWorkspace: (workspace: WorkspaceId, subView?: string | null) => void;
   setActiveSubView: (subView: string | null) => void;
   setDashboardLens: (lens: DashboardLens) => void;
@@ -46,10 +61,15 @@ interface UiState {
   setSelectedEntity: (entity: SelectedEntityContext | null) => void;
   pushToast: (toast: Omit<ToastItem, "id">) => void;
   dismissToast: (id: string) => void;
+  clearToastHistory: () => void;
   setCommandBarOpen: (open: boolean) => void;
   setAuthModalOpen: (open: boolean) => void;
   setVaultModalOpen: (open: boolean) => void;
   setSettingsModalOpen: (open: boolean) => void;
+  setActivityDrawerOpen: (open: boolean) => void;
+  setShortcutsModalOpen: (open: boolean) => void;
+  setPendingMissionDraft: (draft: PendingMissionDraft | null) => void;
+  launchMissionFromContext: (draft: PendingMissionDraft) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -62,10 +82,14 @@ export const useUiStore = create<UiState>((set) => ({
   theme: "dark",
   selectedEntity: null,
   toasts: [],
+  toastHistory: [],
   commandBarOpen: false,
   authModalOpen: false,
   vaultModalOpen: false,
   settingsModalOpen: false,
+  activityDrawerOpen: false,
+  shortcutsModalOpen: false,
+  pendingMissionDraft: null,
   setActiveWorkspace: (workspace, subView = null) =>
     set({ activeWorkspace: workspace, activeSubView: subView }),
   setActiveSubView: (subView) => set({ activeSubView: subView }),
@@ -79,7 +103,11 @@ export const useUiStore = create<UiState>((set) => ({
   setSelectedEntity: (selectedEntity) => set({ selectedEntity }),
   pushToast: (toast) => {
     const id = `toast_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-    set((state) => ({ toasts: [...state.toasts.slice(-3), { ...toast, id }] }));
+    const createdAt = new Date().toISOString();
+    set((state) => ({
+      toasts: [...state.toasts.slice(-3), { ...toast, id }],
+      toastHistory: [{ ...toast, id, createdAt }, ...state.toastHistory].slice(0, 25),
+    }));
     if (typeof window !== "undefined") {
       window.setTimeout(() => {
         useUiStore.getState().dismissToast(id);
@@ -88,8 +116,19 @@ export const useUiStore = create<UiState>((set) => ({
   },
   dismissToast: (id) =>
     set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+  clearToastHistory: () => set({ toastHistory: [] }),
   setCommandBarOpen: (commandBarOpen) => set({ commandBarOpen }),
   setAuthModalOpen: (authModalOpen) => set({ authModalOpen }),
   setVaultModalOpen: (vaultModalOpen) => set({ vaultModalOpen }),
   setSettingsModalOpen: (settingsModalOpen) => set({ settingsModalOpen }),
+  setActivityDrawerOpen: (activityDrawerOpen) => set({ activityDrawerOpen }),
+  setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
+  setPendingMissionDraft: (pendingMissionDraft) => set({ pendingMissionDraft }),
+  launchMissionFromContext: (draft) =>
+    set({
+      pendingMissionDraft: draft,
+      uiMode: "pro",
+      activeWorkspace: "brain",
+      activeSubView: "missions",
+    }),
 }));

@@ -1,4 +1,4 @@
-import { Crosshair, Flame, Loader2, Radar } from "lucide-react";
+import { Crosshair, Flame, Loader2, Radar, Rocket } from "lucide-react";
 import { useState } from "react";
 import type { CounterClipResult, GapScanResult } from "../../../shared/types";
 import { useCounterClipMutation, useGapScanMutation } from "../../api/research";
@@ -12,6 +12,7 @@ interface GapRivalSubViewProps {
 
 export function GapRivalSubView({ onClipCreated }: GapRivalSubViewProps) {
   const pushToast = useUiStore((s) => s.pushToast);
+  const launchMissionFromContext = useUiStore((s) => s.launchMissionFromContext);
   const gapMutation = useGapScanMutation();
   const counterClipMutation = useCounterClipMutation();
 
@@ -147,29 +148,45 @@ export function GapRivalSubView({ onClipCreated }: GapRivalSubViewProps) {
                     {g.topic}
                   </div>
                   <p className="text-slate-600 dark:text-slate-300">{g.hookMechanic}</p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      counterClipMutation.mutate(
-                        {
-                          signalId: g.signalId,
-                          rivalTitle: g.topic,
-                          rivalTranscript: g.hookMechanic,
-                          niche: g.niche,
-                          platform: g.platform,
-                          hookMechanic: g.hookMechanic,
-                          counterHookBanner: g.counterHookBanner,
-                          recommendedTemplate: g.recommendedTemplate,
-                          weaknessToExploit: g.weaknessToExploit,
-                        },
-                        { onSuccess: (res) => onClipCreated(res) }
-                      )
-                    }
-                    className="h-7 px-2.5 rounded-xs bg-[#0B1120] dark:bg-[#F8FAFC] text-white dark:text-[#0B1120] text-[11px] font-semibold inline-flex items-center gap-1"
-                  >
-                    <Flame className="w-3 h-3 text-[#E1392B]" />
-                    <span>Create Clip &amp; Open Studio</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        counterClipMutation.mutate(
+                          {
+                            signalId: g.signalId,
+                            rivalTitle: g.topic,
+                            rivalTranscript: g.hookMechanic,
+                            niche: g.niche,
+                            platform: g.platform,
+                            hookMechanic: g.hookMechanic,
+                            counterHookBanner: g.counterHookBanner,
+                            recommendedTemplate: g.recommendedTemplate,
+                            weaknessToExploit: g.weaknessToExploit,
+                          },
+                          { onSuccess: (res) => onClipCreated(res) }
+                        )
+                      }
+                      className="h-7 px-2.5 rounded-xs bg-[#0B1120] dark:bg-[#F8FAFC] text-white dark:text-[#0B1120] text-[11px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Flame className="w-3 h-3 text-[#E1392B]" />
+                      <span>Create Clip &amp; Open Studio</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchMissionFromContext({
+                          prompt: `Exploit library gap "${g.topic}" (${g.hookMechanic})`,
+                          nicheFocus: g.niche || niche,
+                          sourceLabel: `Library Gap: ${g.topic.slice(0, 44)}`,
+                        })
+                      }
+                      className="h-7 px-2.5 rounded-xs border border-[#E1392B]/50 text-[#E1392B] text-[11px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Rocket className="w-3 h-3" />
+                      <span>Launch Mission</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -196,30 +213,46 @@ export function GapRivalSubView({ onClipCreated }: GapRivalSubViewProps) {
                     <div className="text-[11px] font-mono text-sky-500">{g.sponsorIntel}</div>
                   )}
                   <p className="text-slate-600 dark:text-slate-300">{g.weaknessToExploit}</p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      counterClipMutation.mutate(
-                        {
-                          signalId: g.signalId,
-                          rivalTitle: g.topic,
-                          rivalTranscript: `${g.hookMechanic} ${g.weaknessToExploit}`,
-                          rivalChannel: g.competitorChannel || undefined,
-                          niche: g.niche,
-                          platform: g.platform,
-                          hookMechanic: g.hookMechanic,
-                          counterHookBanner: g.counterHookBanner,
-                          recommendedTemplate: g.recommendedTemplate,
-                          weaknessToExploit: g.weaknessToExploit,
-                        },
-                        { onSuccess: (res) => onClipCreated(res) }
-                      )
-                    }
-                    className="h-7 px-2.5 rounded-xs bg-[#E1392B] text-white text-[11px] font-semibold inline-flex items-center gap-1"
-                  >
-                    <Crosshair className="w-3 h-3" />
-                    <span>Spin Up Counter-Clip</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        counterClipMutation.mutate(
+                          {
+                            signalId: g.signalId,
+                            rivalTitle: g.topic,
+                            rivalTranscript: `${g.hookMechanic} ${g.weaknessToExploit}`,
+                            rivalChannel: g.competitorChannel || undefined,
+                            niche: g.niche,
+                            platform: g.platform,
+                            hookMechanic: g.hookMechanic,
+                            counterHookBanner: g.counterHookBanner,
+                            recommendedTemplate: g.recommendedTemplate,
+                            weaknessToExploit: g.weaknessToExploit,
+                          },
+                          { onSuccess: (res) => onClipCreated(res) }
+                        )
+                      }
+                      className="h-7 px-2.5 rounded-xs bg-[#E1392B] text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Crosshair className="w-3 h-3" />
+                      <span>Spin Up Counter-Clip</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchMissionFromContext({
+                          prompt: `Counter rival ${g.competitorChannel || ""} on "${g.topic}": exploit ${g.weaknessToExploit}`,
+                          nicheFocus: g.niche || niche,
+                          sourceLabel: `Rival Gap: ${g.topic.slice(0, 44)}`,
+                        })
+                      }
+                      className="h-7 px-2.5 rounded-xs border border-[#E1392B]/50 text-[#E1392B] text-[11px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Rocket className="w-3 h-3" />
+                      <span>Launch Mission</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

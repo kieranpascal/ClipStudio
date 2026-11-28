@@ -7,6 +7,7 @@ import {
 } from "../../api/auth";
 import { useAuthStore } from "../../stores/authStore";
 import { useUiStore } from "../../stores/uiStore";
+import { useDialogA11y } from "../../hooks/useDialogA11y";
 
 const PRESET_KEY_NAMES = [
   "GEMINI_API_KEY",
@@ -27,6 +28,8 @@ export function SecretsVaultModal() {
   const [keyName, setKeyName] = useState("GEMINI_API_KEY");
   const [value, setValue] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useDialogA11y(vaultModalOpen, () => setVaultModalOpen(false));
 
   if (!vaultModalOpen) return null;
 
@@ -50,6 +53,9 @@ export function SecretsVaultModal() {
       onClick={() => setVaultModalOpen(false)}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Encrypted Secrets Vault"
         className="w-full max-w-lg rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -63,6 +69,7 @@ export function SecretsVaultModal() {
           <button
             type="button"
             onClick={() => setVaultModalOpen(false)}
+            aria-label="Close Secrets Vault modal"
             className="p-1 text-slate-400 hover:text-slate-200"
           >
             <X className="w-4 h-4" />

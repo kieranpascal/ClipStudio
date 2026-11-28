@@ -1,14 +1,21 @@
-import { Loader2, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Suspense, lazy, useEffect } from "react";
 import { useAuthMe, useAuthStatus } from "./api/auth";
+import { ActivityDrawer } from "./components/chrome/ActivityDrawer";
 import { CommandBar } from "./components/chrome/CommandBar";
 import { CopilotDrawer } from "./components/chrome/CopilotDrawer";
 import { DualRailSidebar } from "./components/chrome/DualRailSidebar";
 import { ToastViewport } from "./components/chrome/ToastViewport";
 import { TopBar } from "./components/chrome/TopBar";
+import {
+  BroadcastWorkspaceSkeleton,
+  WorkspaceErrorBoundary,
+} from "./components/chrome/WorkspaceErrorBoundary";
 import { AuthModal } from "./components/modals/AuthModal";
 import { SecretsVaultModal } from "./components/modals/SecretsVaultModal";
 import { SettingsHotkeysModal } from "./components/modals/SettingsHotkeysModal";
+import { ShortcutsCheatSheetModal } from "./components/modals/ShortcutsCheatSheetModal";
+import { WORKSPACES } from "./config/workspaces";
 import { useAuthStore } from "./stores/authStore";
 import { useCopilotStore } from "./stores/copilotStore";
 import { useUiStore } from "./stores/uiStore";
@@ -41,29 +48,26 @@ const SystemWorkspace = lazy(() =>
   import("./workspaces/system").then((m) => ({ default: m.SystemWorkspace }))
 );
 
-function WorkspaceFallback() {
-  return (
-    <div className="h-full min-h-[320px] flex items-center justify-center gap-2 text-xs font-mono text-slate-500">
-      <Loader2 className="w-4 h-4 animate-spin text-[#E1392B]" />
-      <span>Loading workspace module...</span>
-    </div>
-  );
-}
-
 function WorkspaceRouter() {
   const activeWorkspace = useUiStore((s) => s.activeWorkspace);
+  const setActiveWorkspace = useUiStore((s) => s.setActiveWorkspace);
   return (
-    <Suspense fallback={<WorkspaceFallback />}>
-      {activeWorkspace === "dashboard" && <DashboardWorkspace />}
-      {activeWorkspace === "research" && <ResearchWorkspace />}
-      {activeWorkspace === "studio" && <StudioWorkspace />}
-      {activeWorkspace === "media-lab" && <MediaLabWorkspace />}
-      {activeWorkspace === "affiliates" && <AffiliatesWorkspace />}
-      {activeWorkspace === "experiments" && <ExperimentsWorkspace />}
-      {activeWorkspace === "publish" && <PublishWorkspace />}
-      {activeWorkspace === "brain" && <BrainWorkspace />}
-      {activeWorkspace === "system" && <SystemWorkspace />}
-    </Suspense>
+    <WorkspaceErrorBoundary
+      workspaceKey={activeWorkspace}
+      onReturnDashboard={() => setActiveWorkspace("dashboard")}
+    >
+      <Suspense fallback={<BroadcastWorkspaceSkeleton />}>
+        {activeWorkspace === "dashboard" && <DashboardWorkspace />}
+        {activeWorkspace === "research" && <ResearchWorkspace />}
+        {activeWorkspace === "studio" && <StudioWorkspace />}
+        {activeWorkspace === "media-lab" && <MediaLabWorkspace />}
+        {activeWorkspace === "affiliates" && <AffiliatesWorkspace />}
+        {activeWorkspace === "experiments" && <ExperimentsWorkspace />}
+        {activeWorkspace === "publish" && <PublishWorkspace />}
+        {activeWorkspace === "brain" && <BrainWorkspace />}
+        {activeWorkspace === "system" && <SystemWorkspace />}
+      </Suspense>
+    </WorkspaceErrorBoundary>
   );
 }
 
@@ -76,6 +80,8 @@ export function App() {
     setDashboardDensity,
     setCommandBarOpen,
     setAuthModalOpen,
+    setShortcutsModalOpen,
+    setActiveWorkspace,
   } = useUiStore();
   const { toggleOpen: toggleCopilot } = useCopilotStore();
   const { user, checked, setAuthSnapshot, clearAuth } = useAuthStore();
@@ -126,16 +132,37 @@ export function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandBarOpen(true);
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
         toggleCopilot();
-      } else if (e.key === "Escape") {
-        setCommandBarOpen(false);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        Boolean(target?.isContentEditable);
+
+      if (!isEditable && e.key === "?" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setShortcutsModalOpen(!useUiStore.getState().shortcutsModalOpen);
+        return;
+      }
+      if (!isEditable && e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
+        const ws = WORKSPACES.find((w) => w.order === Number(e.key));
+        if (ws) {
+          e.preventDefault();
+          if (!ws.inSimpleMode) setUiMode("pro");
+          setActiveWorkspace(ws.id);
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [setCommandBarOpen, toggleCopilot]);
+  }, [setActiveWorkspace, setCommandBarOpen, setShortcutsModalOpen, setUiMode, toggleCopilot]);
 
   return (
     <div className="h-screen w-screen overflow-hidden flex bg-[#F3F5F8] dark:bg-[#0E1117] text-[#0B1120] dark:text-[#F8FAFC]">
@@ -144,7 +171,7 @@ export function App() {
       <div className="flex-1 min-w-0 flex flex-col">
         <TopBar />
         <div className="flex-1 min-h-0 flex">
-          <main className="flex-1 min-w-0 overflow-y-auto">
+          <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden">
             {checked && !user ? (
               <div className="h-full flex items-center justify-center p-6">
                 <div className="max-w-md w-full p-6 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] space-y-4 text-center">
@@ -175,9 +202,11 @@ export function App() {
       </div>
 
       <CommandBar />
+      <ActivityDrawer />
       <AuthModal />
       <SecretsVaultModal />
       <SettingsHotkeysModal />
+      <ShortcutsCheatSheetModal />
       <ToastViewport />
     </div>
   );

@@ -1,44 +1,17 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Ban,
-  Eye,
-  GitMerge,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Ban, Eye, GitBranch, GitMerge, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { PlaybookDomain, PlaybookRuleRecord, PlaybookRuleStatus } from "../../../shared/types";
-import {
-  useCreatePlaybookRuleMutation,
-  useDeletePlaybookRuleMutation,
-  useMergePlaybookRulesMutation,
-  usePatchPlaybookRuleMutation,
-  usePlaybookRules,
-} from "../../api/playbook";
+import { useCreatePlaybookRuleMutation, useDeletePlaybookRuleMutation, useMergePlaybookRulesMutation, usePatchPlaybookRuleMutation, usePlaybookRules } from "../../api/playbook";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
+import { PlaybookLineageDrawer } from "./PlaybookLineageDrawer";
 import { PromptPreviewDrawer } from "./PromptPreviewDrawer";
 
 const DOMAINS: PlaybookDomain[] = [
-  "hook",
-  "template",
-  "voiceover",
-  "caption",
-  "cta_placement",
-  "landing_page",
-  "email_subject",
-  "affiliate_offer",
-  "posting_slot",
-  "carousel",
+  "hook", "template", "voiceover", "caption", "cta_placement",
+  "landing_page", "email_subject", "affiliate_offer", "posting_slot", "carousel",
 ];
 
-const STATUSES: PlaybookRuleStatus[] = [
-  "hypothesis",
-  "testing",
-  "proven_winner",
-  "retired_fatigued",
-];
+const STATUSES: PlaybookRuleStatus[] = ["hypothesis", "testing", "proven_winner", "retired_fatigued"];
 
 export function PlaybookSubView() {
   const [domainFilter, setDomainFilter] = useState<PlaybookDomain | "">("");
@@ -56,6 +29,7 @@ export function PlaybookSubView() {
   const [mergeText, setMergeText] = useState("");
   const [replacingId, setReplacingId] = useState<string | null>(null);
   const [replaceText, setReplaceText] = useState("");
+  const [lineageRuleId, setLineageRuleId] = useState<string | null>(null);
 
   const rulesQuery = usePlaybookRules(true, {
     domain: domainFilter,
@@ -302,10 +276,9 @@ export function PlaybookSubView() {
                     disabled={patchMutation.isPending || rule.status === "proven_winner"}
                     onClick={() => patchMutation.mutate({ id: rule.id, action: "promote" })}
                     title="Promote lifecycle status"
-                    className="h-7 px-2 rounded-xs border border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981] text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-40"
+                    className="h-7 px-2 rounded-xs border border-[#10B981]/40 bg-[#10B981]/10 text-emerald-700 dark:text-[#10B981] text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-40"
                   >
-                    <ArrowUp className="w-3 h-3" />
-                    <span>Promote</span>
+                    <ArrowUp className="w-3 h-3" /><span>Promote</span>
                   </button>
                   <button
                     type="button"
@@ -314,8 +287,15 @@ export function PlaybookSubView() {
                     title="Demote lifecycle status"
                     className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-[11px] font-semibold inline-flex items-center gap-1 hover:border-[#F59E0B]"
                   >
-                    <ArrowDown className="w-3 h-3" />
-                    <span>Demote</span>
+                    <ArrowDown className="w-3 h-3" /><span>Demote</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLineageRuleId(rule.id)}
+                    title="Inspect supersession lineage & rollback"
+                    className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-[11px] font-semibold inline-flex items-center gap-1 hover:border-[#E1392B]"
+                  >
+                    <GitBranch className="w-3 h-3" /><span>Lineage</span>
                   </button>
                   <button
                     type="button"
@@ -326,25 +306,22 @@ export function PlaybookSubView() {
                     title="Replace with superseding rule"
                     className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-[11px] font-semibold inline-flex items-center gap-1 hover:border-sky-500"
                   >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>Replace</span>
+                    <RefreshCw className="w-3 h-3" /><span>Replace</span>
                   </button>
                   <button
                     type="button"
                     disabled={patchMutation.isPending}
-                    onClick={() =>
-                      patchMutation.mutate({ id: rule.id, action: "retire", isAntiPattern: true })
-                    }
+                    onClick={() => patchMutation.mutate({ id: rule.id, action: "retire", isAntiPattern: true })}
                     title="Retire as fatigued anti-pattern"
-                    className="h-7 px-2 rounded-xs border border-[#F59E0B]/40 text-[#F59E0B] text-[11px] font-semibold inline-flex items-center gap-1"
+                    className="h-7 px-2 rounded-xs border border-[#F59E0B]/40 text-amber-700 dark:text-[#F59E0B] text-[11px] font-semibold inline-flex items-center gap-1"
                   >
-                    <Ban className="w-3 h-3" />
-                    <span>Retire</span>
+                    <Ban className="w-3 h-3" /><span>Retire</span>
                   </button>
                   <button
                     type="button"
                     disabled={deleteMutation.isPending}
                     onClick={() => deleteMutation.mutate(rule.id)}
+                    aria-label={`Delete playbook rule ${rule.id}`}
                     title="Delete rule"
                     className="h-7 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] text-slate-500 hover:text-[#E1392B]"
                   >
@@ -408,6 +385,7 @@ export function PlaybookSubView() {
       </section>
 
       <PromptPreviewDrawer open={previewOpen} onClose={() => setPreviewOpen(false)} />
+      <PlaybookLineageDrawer ruleId={lineageRuleId} onClose={() => setLineageRuleId(null)} />
     </div>
   );
 }

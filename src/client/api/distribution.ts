@@ -6,6 +6,7 @@ import type {
   DistributionPlatformId,
   PlatformExpansionPack,
   PublishQueueItem,
+  PublishReadinessResponse,
   SyndicationDryRunResult,
   SyndicationRuleV2,
 } from "../../shared/types";
@@ -16,6 +17,23 @@ export function usePublishQueueQuery(enabled = true) {
     queryKey: ["distribution", "queue"],
     queryFn: () => apiFetch<{ items: PublishQueueItem[] }>("/api/distribution/queue"),
     enabled,
+  });
+}
+
+export function useClipReadinessQuery(
+  clipId: string | null,
+  platform?: string,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: ["distribution", "readiness", clipId, platform ?? "default"],
+    queryFn: () => {
+      const qs = platform ? `?platform=${encodeURIComponent(platform)}` : "";
+      return apiFetch<PublishReadinessResponse>(
+        `/api/distribution/queue/${encodeURIComponent(clipId!)}/readiness${qs}`
+      );
+    },
+    enabled: Boolean(clipId) && enabled,
   });
 }
 

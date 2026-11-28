@@ -1,4 +1,4 @@
-import { ExternalLink, Plus, Power, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Plus, Power, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type {
   AffiliateOfferRecord,
@@ -12,6 +12,7 @@ import {
   useLandingPagesQuery,
   useUpdateLandingPageMutation,
 } from "../../api/funnels";
+import { useFunnelCloneStackMutation } from "../../api/phase9aRevenue";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -27,6 +28,8 @@ export function BridgePagesSubView({
   const createMut = useCreateLandingPageMutation();
   const updateMut = useUpdateLandingPageMutation();
   const deleteMut = useDeleteLandingPageMutation();
+  const cloneStackMut = useFunnelCloneStackMutation();
+  const [attachBanditOnClone, setAttachBanditOnClone] = useState(true);
 
   const pages = pagesQuery.data?.pages || [];
   const [selectedId, setSelectedId] = useState<string>("");
@@ -101,14 +104,25 @@ export function BridgePagesSubView({
           title="Hosted Bridge Pages (/lp/:slug) & Post-Opt-In Slot"
           detail="Mobile-first opt-in pages with FTC/ASA disclosure + Beehiiv/SparkLoop/Upsell card"
           rightSlot={
-            <button
-              type="button"
-              onClick={() => setShowForm((v) => !v)}
-              className="h-8 px-3 rounded-xs bg-[#E1392B] text-white text-xs font-semibold inline-flex items-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{showForm ? "Cancel" : "New /lp Page"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-500 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={attachBanditOnClone}
+                  onChange={(e) => setAttachBanditOnClone(e.target.checked)}
+                  className="accent-[#E1392B]"
+                />
+                <span>Attach Bandit on Clone</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowForm((v) => !v)}
+                className="h-8 px-3 rounded-xs bg-[#E1392B] text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{showForm ? "Cancel" : "New /lp Page"}</span>
+              </button>
+            </div>
           }
         />
 
@@ -267,6 +281,28 @@ export function BridgePagesSubView({
                       <ExternalLink className="w-3 h-3" />
                       <span>Open</span>
                     </a>
+                    <button
+                      type="button"
+                      disabled={cloneStackMut.isPending}
+                      onClick={async () => {
+                        const res = await cloneStackMut.mutateAsync({
+                          sourceLandingPageId: page.id,
+                          cloneCloakedLink: true,
+                          attachExperiment: attachBanditOnClone,
+                        });
+                        setSelectedId(res.clonedLandingPage.id);
+                        pushToast({
+                          title: `Cloned Funnel Stack /lp/${res.clonedLandingPage.slug}`,
+                          detail: `${res.clonedCloakedLink ? `/go/${res.clonedCloakedLink.slug} · ` : ""}${res.experiment ? `Bandit: ${res.experiment.name}` : "Ready"}`,
+                          tone: "emerald",
+                        });
+                      }}
+                      className="h-7 px-2 rounded-xs border border-[#10B981]/50 text-emerald-700 dark:text-[#10B981] text-[11px] font-mono inline-flex items-center gap-1"
+                      title="1-Click Clone /lp + /go Stack"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>Clone Stack</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() =>

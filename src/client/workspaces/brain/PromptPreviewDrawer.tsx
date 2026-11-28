@@ -2,6 +2,7 @@ import { Eye, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import type { PlaybookDomain } from "../../../shared/types";
 import { usePromptPreview, useReflectDraftMutation } from "../../api/playbook";
+import { useDialogA11y } from "../../hooks/useDialogA11y";
 
 const DOMAINS: PlaybookDomain[] = [
   "hook",
@@ -36,14 +37,25 @@ export function PromptPreviewDrawer({
   });
   const reflectMutation = useReflectDraftMutation();
 
+  useDialogA11y(open, onClose);
+
   if (!open) return null;
 
   const compiled = previewQuery.data?.compiled;
   const trace = reflectMutation.data?.trace;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex justify-end">
-      <div className="w-full max-w-2xl h-full bg-white dark:bg-[#151922] border-l border-[#CDD5E0] dark:border-[#252C3B] flex flex-col">
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex justify-end"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Prompt Compiler Preview and Reflection Sandbox"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl h-full bg-white dark:bg-[#151922] border-l border-[#CDD5E0] dark:border-[#252C3B] flex flex-col"
+      >
         <div className="h-12 px-4 border-b border-[#CDD5E0] dark:border-[#252C3B] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Eye className="w-4 h-4 text-[#E1392B]" />

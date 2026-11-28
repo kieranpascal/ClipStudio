@@ -4,6 +4,7 @@ import {
   Film,
   Loader2,
   MessageSquareText,
+  Rocket,
   Send,
   Sparkles,
 } from "lucide-react";
@@ -30,6 +31,7 @@ export function AudienceCommentsSubView({
   onClipCreated,
 }: AudienceCommentsSubViewProps) {
   const pushToast = useUiStore((s) => s.pushToast);
+  const launchMissionFromContext = useUiStore((s) => s.launchMissionFromContext);
   const analyzeMutation = useAnalyzeCommentsMutation();
   const inboxQuery = useBuyingIntentInbox(true);
   const draftMutation = useDraftReplyMutation();
@@ -360,6 +362,21 @@ export function AudienceCommentsSubView({
                     >
                       <Send className="w-3 h-3" />
                       <span>Promote Objection to Idea</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchMissionFromContext({
+                          prompt: `Answer high-intent comment from ${item.authorHandle}: "${item.commentText}"`,
+                          nicheFocus: item.niche || niche,
+                          sourceLabel: `Buying Comment (${item.authorHandle})`,
+                          targetOfferId: selectedOfferId || undefined,
+                        })
+                      }
+                      className="h-7 px-2.5 rounded-xs bg-[#E1392B] text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                    >
+                      <Rocket className="w-3 h-3" />
+                      <span>Launch Mission</span>
                     </button>
                   </div>
                 </article>

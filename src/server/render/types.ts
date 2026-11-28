@@ -14,6 +14,7 @@ export interface VideoRenderRequest {
   height: number;
   durationSec: number;
   fps: number;
+  isProxy?: boolean;
   layout: Partial<StudioLayout>;
   captions: CaptionSegment[];
   sourceVideoPath?: string | null;
