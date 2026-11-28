@@ -17,6 +17,7 @@ import {
   useUpdateExperimentMutation,
 } from "../../api/experiments";
 import { useUiStore } from "../../stores/uiStore";
+import { ContextualBanditSlicesPanel } from "./ContextualBanditSlicesPanel";
 import { CreateExperimentModal } from "./CreateExperimentModal";
 
 const SCOPE_LABELS: Record<ExperimentScope, string> = {
@@ -390,7 +391,7 @@ export function ActiveTestsSubView({
           </div>
         )}
       </div>
-
+      <ContextualBanditSlicesPanel experiments={filtered} />
       <CreateExperimentModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );

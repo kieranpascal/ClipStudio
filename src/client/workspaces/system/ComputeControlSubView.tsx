@@ -7,6 +7,7 @@ import {
 } from "../../api/systemPhase8";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
+import { RoiComputeThrottlerCard } from "./RoiComputeThrottlerCard";
 
 const TIERS: Array<{ id: ComputeTier; title: string; cost: string; detail: string }> = [
   { id: "manual-free", title: "Tier 0 · Deterministic & Browser Native", cost: "$0", detail: "Zero API spend; SVG posters, WAV synth, FFmpeg local." },
@@ -164,6 +165,8 @@ export function ComputeControlSubView() {
           )}
         </div>
       </section>
+
+      <RoiComputeThrottlerCard />
     </div>
   );
 }

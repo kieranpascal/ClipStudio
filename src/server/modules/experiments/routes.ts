@@ -19,6 +19,8 @@ import {
   getGrowthVelocityAndForecast,
 } from "./analyticsSankeyVelocity";
 import { rebalanceExperimentWeights } from "./routingService";
+import { getContextualBanditSlicesReport } from "./contextualBanditService";
+import { getCohortLtvAndKillSwitch } from "./cohortLtvService";
 import { getReadyExperimentWinners } from "./readyWinnersService";
 import {
   createExperiment,
@@ -80,6 +82,15 @@ export function createExperimentsRouter(): Router {
     sendOk(res, getSponsorHealthAndClipRoi());
   });
 
+  router.get("/analytics/cohort-ltv", (req, res) => {
+    const parsed = analyticsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      sendError(res, 400, "VALIDATION_ERROR", parsed.error.issues[0]?.message || "Invalid query");
+      return;
+    }
+    sendOk(res, getCohortLtvAndKillSwitch(parsed.data.mode));
+  });
+
   router.get("/ready-winners", (_req, res) => {
     sendOk(res, getReadyExperimentWinners());
   });
@@ -107,6 +118,15 @@ export function createExperimentsRouter(): Router {
       return;
     }
     sendOk(res, { experiment: exp });
+  });
+
+  router.get("/:id/contextual-slices", validateParams(idParamSchema), (req, res) => {
+    const report = getContextualBanditSlicesReport(String(req.params.id));
+    if (!report) {
+      sendError(res, 404, "EXPERIMENT_NOT_FOUND", "Experiment not found");
+      return;
+    }
+    sendOk(res, report);
   });
 
   router.post("/", validateBody(createExperimentSchema), (req, res) => {

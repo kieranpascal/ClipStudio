@@ -4,6 +4,7 @@ import type { ChannelFleetAccount, DistributionPlatformId, SupportedLocale } fro
 import { useCreateFleetChannelMutation, useDeleteFleetChannelMutation } from "../../api/distribution";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
+import { ChannelSentinelPanel } from "./ChannelSentinelPanel";
 
 const LOCALES: SupportedLocale[] = ["en", "es", "pt", "fr", "de", "ja", "ko", "hi", "ar", "id", "tr", "it"];
 const PLATFORMS: DistributionPlatformId[] = [
@@ -203,6 +204,8 @@ export function ChannelFleetSubView({ channels }: { channels: ChannelFleetAccoun
           ))}
         </div>
       </section>
+
+      <ChannelSentinelPanel channels={channels} />
     </div>
   );
 }

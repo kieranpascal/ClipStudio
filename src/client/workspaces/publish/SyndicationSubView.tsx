@@ -15,6 +15,7 @@ import {
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useCopilotStore } from "../../stores/copilotStore";
 import { useUiStore } from "../../stores/uiStore";
+import { WaveCascadePanel } from "./WaveCascadePanel";
 
 const OUTWARD_TARGETS: DistributionPlatformId[] = [
   "YouTube Shorts",
@@ -267,6 +268,8 @@ export function SyndicationSubView({
           </div>
         )}
       </section>
+
+      <WaveCascadePanel clips={clips} />
     </div>
   );
 }

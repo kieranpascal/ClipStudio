@@ -11,6 +11,7 @@ import {
   upsertSyndicationRuleSchema,
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { createApexDistributionRouter } from "./apexDistributionRoutes";
 import { expandTo12Platforms } from "./expansionService";
 import {
   addChannelToFleet,
@@ -170,6 +171,8 @@ export function createDistributionRouter(): Router {
     }
     sendOk(res, { deleted: true });
   });
+
+  router.use(createApexDistributionRouter());
 
   return router;
 }

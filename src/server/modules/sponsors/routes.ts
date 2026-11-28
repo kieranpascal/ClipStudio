@@ -2,11 +2,13 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   createSponsorDealSchema,
+  sponsorBuyoutCalculatorSchema,
   updateMediaKitConfigSchema,
   updateSponsorDealSchema,
 } from "../../../shared/schemas";
 import { publicRedirectRateLimiter } from "../../middleware/rateLimit";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
+import { calculateSponsorBuyout } from "./buyoutCalcService";
 import { renderMediaKitHtml } from "./mediakitHtml";
 import {
   computeLiveMediaKitPayload,
@@ -38,6 +40,11 @@ export function createSponsorsRouter(): Router {
   router.put("/mediakit", validateBody(updateMediaKitConfigSchema), (req, res) => {
     const config = updateMediaKitConfig(req.body, req.auth?.user.id);
     sendOk(res, { config, payload: computeLiveMediaKitPayload() });
+  });
+
+  router.post("/buyout-calculator", validateBody(sponsorBuyoutCalculatorSchema), (req, res) => {
+    const result = calculateSponsorBuyout(req.body, "user", req.auth?.user.id);
+    sendOk(res, result);
   });
 
   router.patch(

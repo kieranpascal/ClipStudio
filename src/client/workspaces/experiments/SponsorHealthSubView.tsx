@@ -1,8 +1,10 @@
 import { AlertTriangle, CheckCircle2, Flame, Loader2, ShieldAlert } from "lucide-react";
+import type { DataMode } from "../../../shared/types";
 import { useSponsorHealthQuery } from "../../api/experiments";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
+import { CohortLtvKillSwitchPanel } from "./CohortLtvKillSwitchPanel";
 
-export function SponsorHealthSubView() {
+export function SponsorHealthSubView({ mode = "live" }: { mode?: DataMode }) {
   const { data, isLoading } = useSponsorHealthQuery();
 
   if (isLoading) {
@@ -170,6 +172,8 @@ export function SponsorHealthSubView() {
           </table>
         </div>
       </section>
+
+      <CohortLtvKillSwitchPanel mode={mode} />
     </div>
   );
 }

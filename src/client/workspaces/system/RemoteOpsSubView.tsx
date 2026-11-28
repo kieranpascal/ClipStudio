@@ -10,6 +10,7 @@ import {
 } from "../../api/systemPhase8";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
+import { PocketCeoConsoleCard } from "./PocketCeoConsoleCard";
 
 const QUICK_CMDS = ["/status", "/roi", "/top10", "/backup", "/mission Launch gaming Shorts", "/approve"];
 
@@ -222,6 +223,8 @@ export function RemoteOpsSubView() {
           ))}
         </div>
       </section>
+
+      <PocketCeoConsoleCard provider={provider} />
     </div>
   );
 }

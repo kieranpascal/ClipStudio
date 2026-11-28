@@ -27,6 +27,7 @@ import { createDashboardRouter } from "./modules/dashboard/routes";
 import { createDistributionRouter } from "./modules/distribution/routes";
 import { createExperimentsRouter } from "./modules/experiments/routes";
 import { registerEmailJobHandlers } from "./modules/funnels/emailService";
+import { registerOfferLadderJobHandlers } from "./modules/funnels/offerLadderService";
 import {
   createPublicFunnelsApiRouter,
   createPublicLandingRouter,
@@ -59,6 +60,7 @@ import { createWizardsRouter } from "./modules/revenue/wizardsRoutes";
 
 export function createApp(): express.Express {
   registerEmailJobHandlers();
+  registerOfferLadderJobHandlers();
   const app = express();
   app.use(
     express.json({
@@ -162,6 +164,7 @@ export async function startServer(): Promise<void> {
   registerResearchJobHandlers();
   registerRenderJobHandlers();
   registerEmailJobHandlers();
+  registerOfferLadderJobHandlers();
   registerRevenueJobHandlers();
   syncCrawlerSchedule();
   syncSchedulerWithBrainPolicy();

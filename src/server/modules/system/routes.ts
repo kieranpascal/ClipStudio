@@ -28,6 +28,7 @@ import { jobQueue } from "../../jobs/queue";
 import { jobScheduler } from "../../jobs/scheduler";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { writeAuditLog } from "../auth/audit";
+import { createApexSystemRouter } from "./apexSystemRoutes";
 import { readExportableRows, serializeRowsToCsv } from "./exportService";
 import { getSystemDiagnostics, searchGlobalEntities } from "./phase9aService";
 import { createSystemPhase8Router } from "./remoteBackupsRoutes";
@@ -216,6 +217,7 @@ export function createSystemRouter(): Router {
   });
 
   router.use(createSystemPhase8Router());
+  router.use(createApexSystemRouter());
 
   return router;
 }

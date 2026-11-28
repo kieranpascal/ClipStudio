@@ -19,6 +19,7 @@ import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useCopilotStore } from "../../stores/copilotStore";
 import { useUiStore } from "../../stores/uiStore";
 import { PrePublishReadinessDrawer } from "./PrePublishReadinessDrawer";
+import { GoldenHourKitDrawer } from "./GoldenHourKitDrawer";
 
 const PLATFORMS: DistributionPlatformId[] = [
   "YouTube Shorts",
@@ -49,6 +50,7 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
     previewSummary: string;
   } | null>(null);
   const [readinessClipId, setReadinessClipId] = useState<string | null>(null);
+  const [goldenHourClipId, setGoldenHourClipId] = useState<string | null>(null);
 
   const scheduleMut = useScheduleClipMutation();
   const reorderMut = useReorderQueueMutation();
@@ -298,6 +300,13 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
                       </button>
                       <button
                         type="button"
+                        onClick={() => setGoldenHourClipId(item.clip.id)}
+                        className="h-7 px-2 rounded-xs border border-[#F59E0B]/50 text-[#F59E0B] text-[11px] font-semibold hover:bg-[#F59E0B]/10"
+                      >
+                        Golden Hour
+                      </button>
+                      <button
+                        type="button"
                         disabled={publishMut.isPending}
                         onClick={() => void handleLivePublish(item.clip.id)}
                         className="h-7 px-2.5 rounded-xs bg-[#E1392B] text-white text-[11px] font-semibold inline-flex items-center gap-1"
@@ -318,6 +327,10 @@ export function PublishQueueSubView({ items }: { items: PublishQueueItem[] }) {
         clipId={readinessClipId}
         targetPlatform={targetPlatform}
         onClose={() => setReadinessClipId(null)}
+      />
+      <GoldenHourKitDrawer
+        clipId={goldenHourClipId}
+        onClose={() => setGoldenHourClipId(null)}
       />
     </div>
   );

@@ -12,6 +12,7 @@ export const workspaceConfigKeySchema = z.enum([
   "ai_director_policy",
   "email_settings",
   "studio_compliance_defaults",
+  "roi_compute_policy",
 ]);
 
 export const workspaceConfigPutSchema = z.object({
@@ -29,6 +30,7 @@ export const enqueueJobSchema = z.object({
     "knowledge_crawl",
     "self_learn_cycle",
     "backup_snapshot",
+    "offer_ladder_pivot_check",
   ]),
   payload: z.record(z.string(), z.unknown()).optional(),
   maxAttempts: z.number().int().min(1).max(10).optional().default(3),

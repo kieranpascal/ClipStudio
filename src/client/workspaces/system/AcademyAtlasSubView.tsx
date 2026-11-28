@@ -13,10 +13,11 @@ import { useMemo, useState } from "react";
 import { useUiStore } from "../../stores/uiStore";
 import { V2_FEATURE_ATLAS } from "./academyAtlas";
 import { V2_ACADEMY_CHAPTERS } from "./academyData";
+import { MoneySimulatorChecklistCard } from "./MoneySimulatorChecklistCard";
 
 export function AcademyAtlasSubView() {
   const { setActiveWorkspace, setUiMode } = useUiStore();
-  const [viewMode, setViewMode] = useState<"chapters" | "atlas">("chapters");
+  const [viewMode, setViewMode] = useState<"chapters" | "atlas" | "simulator">("chapters");
   const [activeId, setActiveId] = useState(V2_ACADEMY_CHAPTERS[0].id);
   const [search, setSearch] = useState("");
   const [presenter, setPresenter] = useState(false);
@@ -123,6 +124,15 @@ export function AcademyAtlasSubView() {
               <Grid className="w-3.5 h-3.5" />
               <span>All {V2_FEATURE_ATLAS.length} Features</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("simulator")}
+              className={`h-7 px-2.5 rounded-xs inline-flex items-center gap-1 ${
+                viewMode === "simulator" ? "bg-[#E1392B] text-white font-semibold" : "text-slate-500"
+              }`}
+            >
+              <span>Money Playbook &amp; Checklist</span>
+            </button>
           </div>
 
           <div className="relative">
@@ -155,7 +165,9 @@ export function AcademyAtlasSubView() {
         </div>
       </div>
 
-      {viewMode === "atlas" ? (
+      {viewMode === "simulator" ? (
+        <MoneySimulatorChecklistCard />
+      ) : viewMode === "atlas" ? (
         <div className="rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">

@@ -25,6 +25,7 @@ import {
   normalizeStageAndScope,
 } from "./banditMath";
 import { rebalanceExperimentWeights } from "./routingService";
+import { recordContextualSliceOutcome } from "./contextualBanditService";
 
 export { promoteExperimentWinnerToSelfMem } from "./promoteService";
 
@@ -299,6 +300,8 @@ export function recordExperimentOutcome(
       | "bounty_payout"
       | "video_stat_sync";
     platform?: string;
+    geoCountry?: string;
+    deviceType?: "mobile" | "desktop";
     clipId?: string;
     offerId?: string;
     linkId?: string;
@@ -334,6 +337,17 @@ export function recordExperimentOutcome(
     })
     .where(eq(experimentArms.id, arm.id))
     .run();
+
+  if (input.platform || input.geoCountry || input.deviceType) {
+    recordContextualSliceOutcome({
+      experimentId: id,
+      armId: arm.id,
+      context: { platform: input.platform, geoCountry: input.geoCountry, deviceType: input.deviceType },
+      exposuresDelta: addExposures,
+      conversionsDelta: addConversions,
+      revenueUsdDelta: addRevenue,
+    });
+  }
 
   if (input.logAttributionEvent) {
     const evtId = `evt_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;

@@ -159,7 +159,7 @@ export function ExperimentsWorkspace() {
             {subView === "sankey" && <AttributionSankeySubView mode={dataMode} days={days} />}
             {subView === "velocity" && <VelocityForecastSubView mode={dataMode} days={days} />}
             {subView === "heatmap" && <ConversionHeatmapSubView mode={dataMode} days={days} />}
-            {subView === "sponsors" && <SponsorHealthSubView />}
+            {subView === "sponsors" && <SponsorHealthSubView mode={dataMode} />}
           </>
         )}
       </div>

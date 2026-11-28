@@ -9,7 +9,8 @@ export type JobType =
   | "self_learn_cycle"
   | "backup_snapshot"
   | "money_daemon_cycle"
-  | "revenue_watchdog";
+  | "revenue_watchdog"
+  | "offer_ladder_pivot_check";
 
 export type JobStatus = "queued" | "running" | "completed" | "failed";
 
@@ -28,7 +29,8 @@ export type WorkspaceConfigKey =
   | "email_settings"
   | "studio_compliance_defaults"
   | "money_daemon_policy"
-  | "watchdog_last_report";
+  | "watchdog_last_report"
+  | "roi_compute_policy";
 
 export interface JobRecord {
   id: string;

@@ -4,6 +4,7 @@ import { publicOptInSchema, slugSchema } from "../../../shared/schemas";
 import { publicOptinRateLimiter, publicRedirectRateLimiter } from "../../middleware/rateLimit";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { escapeHtml } from "../affiliates/urlSafety";
+import { detectDeviceType, detectGeoCountry } from "../affiliates/smartRoutingHelpers";
 import { selectArmForExperiment } from "../experiments/routingService";
 import { processPublicOptIn, unsubscribeByToken } from "./emailService";
 import {
@@ -34,9 +35,19 @@ export function createPublicLandingRouter(): Router {
         return;
       }
 
-      const picked = page.experimentId ? selectArmForExperiment(page.experimentId) : null;
-      recordLandingPageView(page, req.query as Record<string, unknown>, picked?.arm ?? null);
-      const html = renderLandingPageHtml(page, req.query as Record<string, unknown>, picked?.arm ?? null);
+      const q = req.query as Record<string, unknown>;
+      const geoCountry = detectGeoCountry(q, {
+        countryHeader: String(req.headers["cf-ipcountry"] || req.headers["x-geo-country"] || ""),
+        acceptLanguage: String(req.headers["accept-language"] || ""),
+        userAgent: String(req.headers["user-agent"] || ""),
+      });
+      const deviceType = detectDeviceType(String(req.headers["user-agent"] || ""));
+      const platform = typeof q.platform === "string" && q.platform.trim() ? q.platform.trim() : "web";
+      const picked = page.experimentId
+        ? selectArmForExperiment(page.experimentId, { platform, geoCountry, deviceType })
+        : null;
+      recordLandingPageView(page, q, picked?.arm ?? null);
+      const html = renderLandingPageHtml(page, q, picked?.arm ?? null);
       res.status(200).type("html").send(html);
     }
   );

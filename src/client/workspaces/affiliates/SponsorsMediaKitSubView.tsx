@@ -10,6 +10,7 @@ import {
 } from "../../api/funnels";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
+import { SponsorBuyoutCalculatorPanel } from "./SponsorBuyoutCalculatorPanel";
 
 export function SponsorsMediaKitSubView() {
   const { pushToast } = useUiStore();
@@ -316,6 +317,8 @@ export function SponsorsMediaKitSubView() {
           </button>
         </form>
       </section>
+
+      <SponsorBuyoutCalculatorPanel />
     </div>
   );
 }

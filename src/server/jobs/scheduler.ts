@@ -61,6 +61,14 @@ export class JobScheduler {
       description: "Revenue leak watchdog & automatic /go failover audit",
       lastEnqueuedAt: null,
     },
+    {
+      id: "sched_offer_ladder_pivot",
+      jobType: "offer_ladder_pivot_check",
+      intervalMs: 6 * 60 * 60 * 1000,
+      enabled: true,
+      description: "Offer ladder Day-4 no-click downsell pivot check",
+      lastEnqueuedAt: null,
+    },
   ];
 
   constructor(private readonly queue: JobQueue = jobQueue) {}

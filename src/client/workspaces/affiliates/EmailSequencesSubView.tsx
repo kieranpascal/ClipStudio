@@ -15,6 +15,7 @@ import { DataExportButton } from "../../components/chrome/DataExportButton";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 import { EmailSandboxPanel } from "./EmailSandboxPanel";
+import { OfferLadderPanel } from "./OfferLadderPanel";
 
 export function EmailSequencesSubView() {
   const { pushToast } = useUiStore();
@@ -229,6 +230,8 @@ export function EmailSequencesSubView() {
           />
         </div>
       </div>
+
+      <OfferLadderPanel sequences={sequences} />
 
       <section className="p-4 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-white dark:bg-[#151922] space-y-3">
         <StudioSectionHeader

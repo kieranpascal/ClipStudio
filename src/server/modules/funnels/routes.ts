@@ -4,12 +4,22 @@ import {
   cloneFunnelStackSchema,
   createEmailSequenceSchema,
   createLandingPageSchema,
+  createOfferLadderSchema,
+  evaluateOfferLadderSchema,
   sendTestDripSchema,
   updateEmailSequenceSchema,
   updateEmailSettingsSchema,
   updateLandingPageSchema,
+  updateOfferLadderSchema,
   upsertEmailStepSchema,
 } from "../../../shared/schemas";
+import {
+  createOfferLadder,
+  deleteOfferLadder,
+  evaluateOfferLadder,
+  listOfferLadders,
+  updateOfferLadder,
+} from "./offerLadderService";
 import { jobQueue } from "../../jobs/queue";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import {
@@ -231,6 +241,65 @@ export function createFunnelsRouter(): Router {
       sendError(res, 400, "MISSING_EMAIL_CREDENTIALS", msg);
     }
   });
+
+  // Offer Ladder & Automatic Day-4 Downsell Pivot Sequencer
+  router.get("/offer-ladders", (_req, res) => {
+    sendOk(res, { ladders: listOfferLadders() });
+  });
+
+  router.post("/offer-ladders", validateBody(createOfferLadderSchema), (req, res) => {
+    try {
+      const ladder = createOfferLadder(req.body, "user", req.auth?.user.id);
+      sendOk(res, { ladder }, 201);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to create offer ladder";
+      sendError(res, msg.includes("NOT_FOUND") ? 404 : 400, "OFFER_LADDER_CREATE_FAILED", msg);
+    }
+  });
+
+  router.patch(
+    "/offer-ladders/:id",
+    validateParams(idParamSchema),
+    validateBody(updateOfferLadderSchema),
+    (req, res) => {
+      const ladder = updateOfferLadder(String(req.params.id), req.body, "user", req.auth?.user.id);
+      if (!ladder) {
+        sendError(res, 404, "NOT_FOUND", "Offer ladder not found");
+        return;
+      }
+      sendOk(res, { ladder });
+    }
+  );
+
+  router.delete("/offer-ladders/:id", validateParams(idParamSchema), (req, res) => {
+    const deleted = deleteOfferLadder(String(req.params.id), "user", req.auth?.user.id);
+    if (!deleted) {
+      sendError(res, 404, "NOT_FOUND", "Offer ladder not found");
+      return;
+    }
+    sendOk(res, { deleted: true });
+  });
+
+  router.post(
+    "/offer-ladders/:id/evaluate",
+    validateParams(idParamSchema),
+    validateBody(evaluateOfferLadderSchema),
+    async (req, res) => {
+      try {
+        const baseUrl = `${req.protocol}://${req.get("host") || "localhost:3000"}`;
+        const result = await evaluateOfferLadder(
+          String(req.params.id),
+          { ...req.body, baseUrl },
+          "user",
+          req.auth?.user.id
+        );
+        sendOk(res, result, result.status === "awaiting_approval" ? 202 : 200);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Offer ladder evaluation failed";
+        sendError(res, msg.includes("NOT_FOUND") ? 404 : 400, "OFFER_LADDER_EVALUATE_FAILED", msg);
+      }
+    }
+  );
 
   return router;
 }

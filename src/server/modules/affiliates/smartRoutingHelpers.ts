@@ -128,17 +128,30 @@ export function resolveCloakedRedirect(
     throw new Error("LINK_NOT_FOUND");
   }
 
+  const platform =
+    typeof query.platform === "string" && query.platform.trim()
+      ? query.platform.trim().slice(0, 40)
+      : "web";
+  const geoCountry = detectGeoCountry(query, reqMeta);
+  const deviceType = detectDeviceType(reqMeta?.userAgent);
+
   let selectedArmId: string | null = null;
   let targetOfferId = link.defaultOfferId;
   let targetUrlOverride: string | null = null;
   let armVariantLabel: string | null = null;
+  let contextKey: string | null = null;
 
   if (link.experimentId) {
-    const picked = selectArmForExperiment(link.experimentId);
+    const picked = selectArmForExperiment(link.experimentId, {
+      platform,
+      geoCountry,
+      deviceType,
+    });
     if (picked) {
       const chosen = picked.arm;
       selectedArmId = chosen.id;
       armVariantLabel = chosen.label;
+      contextKey = picked.contextKey ?? null;
       const payload = (chosen.payloadJson || {}) as Record<string, unknown>;
       if (typeof payload.offerId === "string" && payload.offerId.trim()) {
         targetOfferId = payload.offerId.trim();
@@ -155,8 +168,6 @@ export function resolveCloakedRedirect(
     .where(eq(affiliateOffers.id, targetOfferId))
     .get();
 
-  const geoCountry = detectGeoCountry(query, reqMeta);
-  const deviceType = detectDeviceType(reqMeta?.userAgent);
   let failoverUsed = false;
   let routingMode = "default";
   let rawDestination = targetUrlOverride || offer?.destinationUrl || "";
@@ -211,10 +222,6 @@ export function resolveCloakedRedirect(
       : typeof query.clipId === "string" && query.clipId.trim()
         ? query.clipId.trim().slice(0, 80)
         : null;
-  const platform =
-    typeof query.platform === "string" && query.platform.trim()
-      ? query.platform.trim().slice(0, 40)
-      : "web";
   const variant =
     typeof query.variant === "string" && query.variant.trim()
       ? query.variant.trim().slice(0, 40)
@@ -253,6 +260,7 @@ export function resolveCloakedRedirect(
         variant,
         geoCountry,
         deviceType,
+        contextKey,
         failoverUsed,
         routingMode,
         destinationHost: new URL(safeDestination).hostname,

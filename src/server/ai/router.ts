@@ -5,6 +5,7 @@ import { db } from "../db/client";
 import { auditLogs, workspaceConfig } from "../db/schema";
 import { writeAuditLog } from "../modules/auth/audit";
 import { getDecryptedVaultSecret } from "../modules/auth/service";
+import { resolveRoiAdjustedTier } from "../modules/system/roiComputeThrottler";
 
 export interface ComputeRoutingConfig {
   defaultTier: ComputeTier;
@@ -24,6 +25,8 @@ export interface RouterCompletionInput {
   systemPrompt: string;
   userPrompt: string;
   preferredTier?: ComputeTier;
+  estimatedEvUsd?: number;
+  taskKind?: "flagship" | "standard" | "exploratory";
   screenContext?: ScreenContext;
   fallbackText: string;
 }
@@ -228,7 +231,13 @@ export async function generateCopilotCompletion(
   input: RouterCompletionInput
 ): Promise<RouterCompletionOutput> {
   const cfg = getComputeConfig();
-  const tier = input.preferredTier || cfg.defaultTier;
+  const requestedTier = input.preferredTier || cfg.defaultTier;
+  const roiDecision = resolveRoiAdjustedTier(
+    requestedTier,
+    input.estimatedEvUsd,
+    input.taskKind || "standard"
+  );
+  const tier = roiDecision.routedTier;
   const spent = getMonthlySpendUsd();
   const geminiKey = resolveGeminiApiKey();
 
@@ -243,6 +252,9 @@ export async function generateCopilotCompletion(
         provider: out.provider,
         model: out.model,
         computeTier: out.computeTier,
+        requestedTier,
+        roiThrottled: roiDecision.throttledToLocal,
+        estMarginSavedUsd: roiDecision.estMarginSavedUsd,
         estCostUsd: out.estCostUsd,
       },
     });

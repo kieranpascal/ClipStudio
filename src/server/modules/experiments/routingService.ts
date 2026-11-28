@@ -8,6 +8,11 @@ import {
   evaluateExperiment,
   hashSeed,
 } from "./banditMath";
+import {
+  recordContextualSliceOutcome,
+  selectArmWithContextualBandit,
+  type BanditContextInput,
+} from "./contextualBanditService";
 
 export function rebalanceExperimentWeights(experimentId: string): ExperimentWithMetrics | null {
   const exp = db.select().from(experiments).where(eq(experiments.id, experimentId)).get();
@@ -77,9 +82,14 @@ function pickWeightedArm(
   return arms[0];
 }
 
-export function selectArmForExperiment(experimentId: string): {
+export function selectArmForExperiment(
+  experimentId: string,
+  context?: BanditContextInput
+): {
   experiment: typeof experiments.$inferSelect;
   arm: typeof experimentArms.$inferSelect;
+  contextKey?: string;
+  fallbackState?: "active_slice" | "blended_prior" | "global_fallback";
 } | null {
   const exp = db.select().from(experiments).where(eq(experiments.id, experimentId)).get();
   if (!exp || exp.status === "paused" || exp.status === "archived") return null;
@@ -92,10 +102,17 @@ export function selectArmForExperiment(experimentId: string): {
   if (arms.length === 0) return null;
 
   let chosen: typeof experimentArms.$inferSelect | null = null;
+  let contextKey: string | undefined;
+  let fallbackState: "active_slice" | "blended_prior" | "global_fallback" | undefined;
   if (exp.status === "completed" || exp.status === "winner_locked") {
     chosen =
       (exp.winnerArmId ? arms.find((a) => a.id === exp.winnerArmId) : undefined) ||
       [...arms].sort((a, b) => b.trafficWeightPct - a.trafficWeightPct)[0];
+  } else if (context && exp.strategy === "thompson_bandit") {
+    const pickedCtx = selectArmWithContextualBandit(exp, arms, context);
+    chosen = pickedCtx.arm;
+    contextKey = pickedCtx.contextKey;
+    fallbackState = pickedCtx.fallbackState;
   } else {
     chosen = pickWeightedArm(arms);
   }
@@ -113,13 +130,14 @@ export function selectArmForExperiment(experimentId: string): {
     .run();
 
   const updatedArm = db.select().from(experimentArms).where(eq(experimentArms.id, chosen.id)).get();
-  return { experiment: exp, arm: updatedArm ?? chosen };
+  return { experiment: exp, arm: updatedArm ?? chosen, contextKey, fallbackState };
 }
 
 export function recordConversionForArm(
   experimentId: string | null | undefined,
   armId: string | null | undefined,
-  revenueUsd = 0
+  revenueUsd = 0,
+  context?: BanditContextInput
 ): void {
   if (!armId) return;
   const arm = db.select().from(experimentArms).where(eq(experimentArms.id, armId)).get();
@@ -138,6 +156,17 @@ export function recordConversionForArm(
     })
     .where(eq(experimentArms.id, arm.id))
     .run();
+
+  if (context) {
+    recordContextualSliceOutcome({
+      experimentId: expId,
+      armId: arm.id,
+      context,
+      exposuresDelta: 0,
+      conversionsDelta: 1,
+      revenueUsdDelta: revenueUsd,
+    });
+  }
 
   const exp = db.select().from(experiments).where(eq(experiments.id, expId)).get();
   if (exp && exp.strategy === "thompson_bandit" && exp.status === "running") {

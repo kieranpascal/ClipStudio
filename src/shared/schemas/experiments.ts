@@ -99,6 +99,8 @@ export const recordExperimentOutcomeSchema = z.object({
     ])
     .optional(),
   platform: z.string().trim().max(40).optional(),
+  geoCountry: z.string().trim().min(2).max(2).optional(),
+  deviceType: z.enum(["mobile", "desktop"]).optional(),
   clipId: z.string().trim().min(1).max(120).optional(),
   offerId: z.string().trim().min(1).max(120).optional(),
   linkId: z.string().trim().min(1).max(120).optional(),
