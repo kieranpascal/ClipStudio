@@ -24,6 +24,10 @@ import { resolveApprovalGate } from "../brain/service";
 import { computeEvMatrix } from "../revenue/evMatrixService";
 import { runRevenueWatchdog } from "../revenue/watchdogService";
 import { getMonthlySpendUsd } from "../../ai/router";
+import {
+  issuePocketCeoApprovalToken,
+  resolvePocketCeoToken,
+} from "./pocketCeoTokenService";
 
 function appendRemoteCommandHistory(entry: RemoteCommandLogEntry): void {
   const row = db
@@ -57,18 +61,11 @@ function appendRemoteCommandHistory(entry: RemoteCommandLogEntry): void {
     .run();
 }
 
-function attachApproveTokenToGate(gateId: string): string {
-  const token = `APR-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-  const row = db.select().from(approvalGates).where(eq(approvalGates.id, gateId)).get();
-  if (row) {
-    db.update(approvalGates)
-      .set({
-        toolArgsJson: { ...(row.toolArgsJson || {}), pocketApproveToken: token },
-      })
-      .where(eq(approvalGates.id, gateId))
-      .run();
-  }
-  return token;
+function attachApproveTokenToGate(gateId: string, commandText: string): string {
+  return issuePocketCeoApprovalToken({
+    approvalGateId: gateId,
+    commandText,
+  }).tokenCode;
 }
 
 function planStepsFromInstruction(
@@ -146,18 +143,51 @@ export async function runPocketCeoCommand(
   const explicitGateId = input.approvedGateId;
 
   if (explicitToken || explicitGateId) {
-    const pending = db
-      .select()
-      .from(approvalGates)
-      .where(eq(approvalGates.status, "pending"))
-      .all();
-    const targetGate = pending.find((g) => {
-      if (explicitGateId && g.id === explicitGateId) return true;
-      if (explicitToken && g.id === explicitToken) return true;
-      const storedToken = g.toolArgsJson?.pocketApproveToken;
-      return typeof storedToken === "string" && storedToken.toUpperCase() === explicitToken?.toUpperCase();
-    });
+    if (explicitToken && explicitToken.toUpperCase().startsWith("APR-")) {
+      const tokenOutcome = await resolvePocketCeoToken(
+        { tokenCode: explicitToken, decision: "approve" },
+        userId
+      );
+      if (tokenOutcome.ok) {
+        const remainingPending = db.select().from(approvalGates).where(eq(approvalGates.status, "pending")).all().length;
+        appendRemoteCommandHistory({
+          id: `rcmd_${Date.now().toString(36)}_${crypto.randomBytes(2).toString("hex")}`,
+          platform,
+          command: trimmed,
+          status: "executed",
+          summary: tokenOutcome.data.summary,
+          createdAt: now,
+        });
+        return {
+          instruction: trimmed,
+          platform,
+          status: "executed",
+          summary: tokenOutcome.data.summary,
+          actions: [{
+            toolName: tokenOutcome.data.gate.toolName,
+            status: tokenOutcome.data.execution?.status || "executed",
+            gatePolicy: "ASK",
+            summary: tokenOutcome.data.execution?.summary || "Executed",
+            approvalGateId: tokenOutcome.data.gate.id,
+            output: tokenOutcome.data.execution?.output,
+          }],
+          pendingApprovalsCount: remainingPending,
+          executedAt: now,
+        };
+      }
+      return {
+        instruction: trimmed,
+        platform,
+        status: "failed",
+        summary: tokenOutcome.message,
+        actions: [],
+        pendingApprovalsCount: db.select().from(approvalGates).where(eq(approvalGates.status, "pending")).all().length,
+        executedAt: now,
+      };
+    }
 
+    const pending = db.select().from(approvalGates).where(eq(approvalGates.status, "pending")).all();
+    const targetGate = pending.find((g) => (explicitGateId && g.id === explicitGateId) || (explicitToken && g.id === explicitToken));
     if (!targetGate) {
       return {
         instruction: trimmed,
@@ -170,22 +200,11 @@ export async function runPocketCeoCommand(
       };
     }
 
-    const resolved = await resolveApprovalGate(
-      targetGate.id,
-      { action: "approve", note: `1-tap Pocket CEO approval via ${platform}` },
-      userId
-    );
-    const remainingPending = db
-      .select()
-      .from(approvalGates)
-      .where(eq(approvalGates.status, "pending"))
-      .all().length;
-
-    const summary =
-      "error" in resolved
-        ? `Gate resolution failed: ${resolved.error}`
-        : `1-tap approved & executed ${targetGate.toolName} (${targetGate.id}): ${resolved.execution?.summary || "done"}`;
-
+    const resolved = await resolveApprovalGate(targetGate.id, { action: "approve", note: `1-tap Pocket CEO approval via ${platform}` }, userId);
+    const remainingPending = db.select().from(approvalGates).where(eq(approvalGates.status, "pending")).all().length;
+    const summary = "error" in resolved
+      ? `Gate resolution failed: ${resolved.error}`
+      : `1-tap approved & executed ${targetGate.toolName} (${targetGate.id}): ${resolved.execution?.summary || "done"}`;
     appendRemoteCommandHistory({
       id: `rcmd_${Date.now().toString(36)}_${crypto.randomBytes(2).toString("hex")}`,
       platform,
@@ -194,25 +213,19 @@ export async function runPocketCeoCommand(
       summary,
       createdAt: now,
     });
-
     return {
       instruction: trimmed,
       platform,
       status: "error" in resolved ? "failed" : "executed",
       summary,
-      actions:
-        "error" in resolved
-          ? []
-          : [
-              {
-                toolName: targetGate.toolName,
-                status: resolved.execution?.status || "executed",
-                gatePolicy: "ASK",
-                summary: resolved.execution?.summary || "Executed",
-                approvalGateId: targetGate.id,
-                output: resolved.execution?.output,
-              },
-            ],
+      actions: "error" in resolved ? [] : [{
+        toolName: targetGate.toolName,
+        status: resolved.execution?.status || "executed",
+        gatePolicy: "ASK",
+        summary: resolved.execution?.summary || "Executed",
+        approvalGateId: targetGate.id,
+        output: resolved.execution?.output,
+      }],
       pendingApprovalsCount: remainingPending,
       executedAt: now,
     };
@@ -238,7 +251,7 @@ export async function runPocketCeoCommand(
     const isGate = execRes.status === "awaiting_approval" || Boolean(gateId);
     if (isGate && gateId) {
       hasAwaitingApproval = true;
-      approveToken = attachApproveTokenToGate(gateId);
+      approveToken = attachApproveTokenToGate(gateId, trimmed);
     }
     if (execRes.status === "failed") {
       hasFailure = true;

@@ -109,6 +109,34 @@ const DIAGRAM_META: Record<
     nodes: ["S2S / Coupon Conversion", "Upsell + Day-4 Downsell", "7-Stage Drop-Off Fixes"],
     kpi: "Closed-Loop Upsell Recovery + Actionable Fix Buttons",
   },
+  wave_sentinel_auto: {
+    badge: "10D · CASCADE & SENTINEL JOBS",
+    title: "Scheduled Wave Cascade Tick & Shadowban Sentinel",
+    accent: "#F59E0B",
+    nodes: ["wave_cascade_tick Job", "Perceptual Mutator + Heatmap", "0.5x Sentinel Auto-Pause"],
+    kpi: "Recurring SQLite Automation · ASK-Gated Live Publish",
+  },
+  geo_fleet_arbitrage: {
+    badge: "10D · GEO-ARBITRAGE FLEET",
+    title: "Cross-Language Geo-Arbitrage Fleet Pipeline",
+    accent: "#38BDF8",
+    nodes: ["DE/FR/ES/JP/BR/GB/US Clone", "Regional Fleet + /go Geo", "ASK-Gated Wave Cascade"],
+    kpi: "Phase 9B.5 Resurrection -> 12-Locale CPM Arbitrage",
+  },
+  pocket_ceo_tokens: {
+    badge: "10D · POCKET CEO TOKENS",
+    title: "Live APR-xxx 1-Tap Token Loop & Ops Digest Dispatch",
+    accent: "#E1392B",
+    nodes: ["pocket_ceo_approval_tokens", "24h TTL + Replay Guard", "SSRF Discord/TG Digest"],
+    kpi: "Live approval_gates Execution · Dry-Run + ASK Safe",
+  },
+  net_margin_ledger: {
+    badge: "10D · NET MARGIN LEDGER",
+    title: "Per-Clip & Per-Mission Net Profit Margin Ledger",
+    accent: "#10B981",
+    nodes: ["Real Attribution Revenue", "- Compute & Media Spend", "ROI Throttler Savings"],
+    kpi: "Live SQLite Profit Math · Per-Clip & Per-Mission P&L",
+  },
 };
 
 export function renderVisualDiagramSvg(key: VisualDiagramKey): string {

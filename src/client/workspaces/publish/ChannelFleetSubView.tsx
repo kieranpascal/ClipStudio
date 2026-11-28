@@ -1,10 +1,11 @@
 import { Download, Globe, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import type { ChannelFleetAccount, DistributionPlatformId, SupportedLocale } from "../../../shared/types";
+import type { ChannelFleetAccount, ClipRecord, DistributionPlatformId, SupportedLocale } from "../../../shared/types";
 import { useCreateFleetChannelMutation, useDeleteFleetChannelMutation } from "../../api/distribution";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 import { ChannelSentinelPanel } from "./ChannelSentinelPanel";
+import { GeoArbitrageFleetPanel } from "./GeoArbitrageFleetPanel";
 
 const LOCALES: SupportedLocale[] = ["en", "es", "pt", "fr", "de", "ja", "ko", "hi", "ar", "id", "tr", "it"];
 const PLATFORMS: DistributionPlatformId[] = [
@@ -22,7 +23,13 @@ const PLATFORMS: DistributionPlatformId[] = [
   "Bluesky",
 ];
 
-export function ChannelFleetSubView({ channels }: { channels: ChannelFleetAccount[] }) {
+export function ChannelFleetSubView({
+  channels,
+  clips = [],
+}: {
+  channels: ChannelFleetAccount[];
+  clips?: ClipRecord[];
+}) {
   const { pushToast } = useUiStore();
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
@@ -204,6 +211,8 @@ export function ChannelFleetSubView({ channels }: { channels: ChannelFleetAccoun
           ))}
         </div>
       </section>
+
+      <GeoArbitrageFleetPanel clips={clips} channels={channels} />
 
       <ChannelSentinelPanel channels={channels} />
     </div>

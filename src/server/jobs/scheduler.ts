@@ -69,6 +69,22 @@ export class JobScheduler {
       description: "Offer ladder Day-4 no-click downsell pivot check",
       lastEnqueuedAt: null,
     },
+    {
+      id: "sched_wave_cascade_tick",
+      jobType: "wave_cascade_tick",
+      intervalMs: 30 * 60 * 1000,
+      enabled: true,
+      description: "Automated Wave Cascade velocity evaluator & ASK-gated next-wave preparer",
+      lastEnqueuedAt: null,
+    },
+    {
+      id: "sched_channel_sentinel_scan",
+      jobType: "channel_sentinel_scan",
+      intervalMs: 4 * 60 * 60 * 1000,
+      enabled: true,
+      description: "Periodic fleet channel shadowban sentinel scan & 0.5x auto-throttle",
+      lastEnqueuedAt: null,
+    },
   ];
 
   constructor(private readonly queue: JobQueue = jobQueue) {}

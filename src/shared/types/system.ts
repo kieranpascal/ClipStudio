@@ -10,7 +10,9 @@ export type JobType =
   | "backup_snapshot"
   | "money_daemon_cycle"
   | "revenue_watchdog"
-  | "offer_ladder_pivot_check";
+  | "offer_ladder_pivot_check"
+  | "wave_cascade_tick"
+  | "channel_sentinel_scan";
 
 export type JobStatus = "queued" | "running" | "completed" | "failed";
 

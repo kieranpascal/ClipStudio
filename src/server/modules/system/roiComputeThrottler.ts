@@ -201,6 +201,8 @@ export function resolveRoiAdjustedTier(
   };
 }
 
+export { getNetMarginLedger } from "./netMarginLedgerService";
+
 export function previewRoiComputeRoute(
   input: {
     requestedTier: ComputeTier;

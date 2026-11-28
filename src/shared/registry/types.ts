@@ -28,7 +28,11 @@ export type VisualDiagramKey =
   | "pitch_academy"
   | "dm_bandit_lm"
   | "watchdog_autoheal"
-  | "upsell_funnel_diag";
+  | "upsell_funnel_diag"
+  | "wave_sentinel_auto"
+  | "geo_fleet_arbitrage"
+  | "pocket_ceo_tokens"
+  | "net_margin_ledger";
 
 export interface FeatureUseCase {
   scenarioTitle: string;

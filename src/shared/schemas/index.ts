@@ -17,3 +17,4 @@ export * from "./apexIntel";
 export * from "./apexQuantFleet";
 export * from "./studioAcademyPitch";
 export * from "./conversionApex";
+export * from "./fleetMarginOps";

@@ -7,6 +7,7 @@ import {
 } from "../../api/systemPhase8";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
+import { NetMarginLedgerCard } from "./NetMarginLedgerCard";
 import { RoiComputeThrottlerCard } from "./RoiComputeThrottlerCard";
 
 const TIERS: Array<{ id: ComputeTier; title: string; cost: string; detail: string }> = [
@@ -167,6 +168,7 @@ export function ComputeControlSubView() {
       </section>
 
       <RoiComputeThrottlerCard />
+      <NetMarginLedgerCard />
     </div>
   );
 }

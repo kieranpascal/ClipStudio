@@ -17,6 +17,7 @@ import { BRAIN_TOOL_DEFINITIONS } from "./tools/brainTools";
 import { CONVERSION_APEX_TOOL_DEFINITIONS } from "./tools/conversionApexTools";
 import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
 import { EXPERIMENT_TOOL_DEFINITIONS } from "./tools/experimentTools";
+import { FLEET_OPS_APEX_TOOL_DEFINITIONS } from "./tools/fleetOpsApexTools";
 import { MEDIA_DISTRIBUTION_TOOL_DEFINITIONS } from "./tools/mediaDistributionTools";
 import { RESEARCH_TOOL_DEFINITIONS } from "./tools/researchTools";
 import { REVENUE_TOOL_DEFINITIONS } from "./tools/revenueTools";
@@ -40,6 +41,7 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...APEX_QUANT_FLEET_TOOL_DEFINITIONS,
   ...STUDIO_ACADEMY_TOOL_DEFINITIONS,
   ...CONVERSION_APEX_TOOL_DEFINITIONS,
+  ...FLEET_OPS_APEX_TOOL_DEFINITIONS,
   ...SYSTEM_TOOL_DEFINITIONS,
 };
 

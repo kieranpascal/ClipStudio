@@ -116,12 +116,20 @@ export const APEX_QUANT_FLEET_TOOL_DEFINITIONS: Record<string, ToolDefinition<an
       const res = args.cascadeId
         ? evaluateAndAdvanceWaveCascade(
             args.cascadeId,
-            { liveDispatch: Boolean(args.liveDispatch), approvedGateId: ctx.approvedGateId },
+            {
+              liveDispatch: Boolean(args.liveDispatch),
+              approvedGateId: ctx.approvedGateId,
+              gatePreVerified: Boolean(ctx.approvedGateId),
+            },
             ctx.actor,
             ctx.userId
           )
         : createWaveCascade(
-            { ...args, approvedGateId: ctx.approvedGateId },
+            {
+              ...args,
+              approvedGateId: ctx.approvedGateId,
+              gatePreVerified: Boolean(ctx.approvedGateId),
+            },
             ctx.actor,
             ctx.userId
           );

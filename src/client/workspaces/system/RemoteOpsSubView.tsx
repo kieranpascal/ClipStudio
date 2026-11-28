@@ -11,6 +11,7 @@ import {
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 import { PocketCeoConsoleCard } from "./PocketCeoConsoleCard";
+import { PocketCeoTokenResolverPanel } from "./PocketCeoTokenResolverPanel";
 
 const QUICK_CMDS = ["/status", "/roi", "/top10", "/backup", "/mission Launch gaming Shorts", "/approve"];
 
@@ -225,6 +226,7 @@ export function RemoteOpsSubView() {
       </section>
 
       <PocketCeoConsoleCard provider={provider} />
+      <PocketCeoTokenResolverPanel provider={provider === "telegram" ? "telegram" : "discord"} />
     </div>
   );
 }

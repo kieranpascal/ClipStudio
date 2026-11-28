@@ -1,4 +1,4 @@
-import { FastForward, Layers, Play, ShieldAlert } from "lucide-react";
+import { Clock, FastForward, Layers, Play, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import type { ClipRecord } from "../../../shared/types";
 import {
@@ -6,6 +6,10 @@ import {
   useEvaluateWaveCascadeMutation,
   useWaveCascadesQuery,
 } from "../../api/apexQuantFleet";
+import {
+  useFleetAutomationStatusQuery,
+  useRunWaveCascadeTickMutation,
+} from "../../api/fleetMarginOps";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useCopilotStore } from "../../stores/copilotStore";
 import { useUiStore } from "../../stores/uiStore";
@@ -14,8 +18,10 @@ export function WaveCascadePanel({ clips }: { clips: ClipRecord[] }) {
   const { pushToast } = useUiStore();
   const { setOpen: setCopilotOpen } = useCopilotStore();
   const cascadesQuery = useWaveCascadesQuery();
+  const autoStatusQuery = useFleetAutomationStatusQuery();
   const createMut = useCreateWaveCascadeMutation();
   const evalMut = useEvaluateWaveCascadeMutation();
+  const tickMut = useRunWaveCascadeTickMutation();
 
   const [selectedClipId, setSelectedClipId] = useState(clips[0]?.id || "");
   const [thresholdScore, setThresholdScore] = useState(60);
@@ -23,6 +29,19 @@ export function WaveCascadePanel({ clips }: { clips: ClipRecord[] }) {
 
   const clipId = selectedClipId || clips[0]?.id || "";
   const cascades = cascadesQuery.data?.cascades || [];
+  const autoStatus = autoStatusQuery.data;
+
+  async function handleRunTick() {
+    const res = await tickMut.mutateAsync({
+      forceEvaluate: true,
+      requestLivePublish: true,
+    });
+    pushToast({
+      title: `Wave Cascade Tick (${res.checkedCount} scanned)`,
+      detail: `${res.preparedCount} prepared · ${res.awaitingApprovalCount} ASK gated · ${res.pausedBySentinelCount} sentinel-paused`,
+      tone: res.awaitingApprovalCount > 0 ? "amber" : "emerald",
+    });
+  }
 
   async function handleLaunch(livePublish: boolean) {
     if (!clipId) return;
@@ -78,7 +97,23 @@ export function WaveCascadePanel({ clips }: { clips: ClipRecord[] }) {
         zone="action"
         title="Staggered 4-Wave Cascade Orchestrator (Trial Reel -> TikTok -> Shorts -> X/LinkedIn)"
         detail="4h velocity threshold gate + Phase 9B.5 Perceptual Uniqueness Mutator + 24x7 Heatmap auto-slotting"
-        rightSlot={<Layers className="w-4 h-4 text-[#E1392B]" />}
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] px-2 py-0.5 rounded-[2px] border border-[#10B981]/40 text-[#10B981] inline-flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              AUTO-TICK {autoStatus?.schedulerRunning ? "ON" : "IDLE"} · {autoStatus?.sentinelPausedCascadesCount ?? 0} PAUSED
+            </span>
+            <button
+              type="button"
+              disabled={tickMut.isPending}
+              onClick={() => void handleRunTick()}
+              className="h-7 px-2.5 rounded-xs border border-[#F59E0B]/60 text-[#F59E0B] text-[11px] font-mono font-semibold"
+            >
+              Run Cascade Tick Now
+            </button>
+            <Layers className="w-4 h-4 text-[#E1392B]" />
+          </div>
+        }
       />
 
       <div className="flex flex-wrap items-center gap-2 text-xs">

@@ -7,20 +7,6 @@ import {
 
 const PLANNED_SEEDS: FeatureSeed[] = [
   {
-    id: "plan-10d-01",
-    title: "Planned · Creator CRM & Automated Payout Reconciliation",
-    workspace: "affiliates",
-    workspaceLabel: "05 · Affiliates & Funnels",
-    subView: "Sponsors CRM & Live Media Kit",
-    category: "Phase 10D Planned",
-    engine: "Planned Phase 10D",
-    phaseAdded: "Phase-10D",
-    status: "planned",
-    visualDiagramKey: "affiliates_ev",
-    summary: "Planned Phase 10D invoice, W-9/VAT, and affiliate network CSV/API payout reconciliation ledger.",
-    monetizationAngle: "Eliminates missed sponsor invoices and flags clawback discrepancies automatically.",
-  },
-  {
     id: "plan-10e-01",
     title: "Planned · Omni-Channel Live Graph Webhook & Data Bus",
     workspace: "publish",
@@ -118,10 +104,10 @@ export const ROADMAP_PHASES: RoadmapPhaseEntry[] = [
   },
   {
     phase: "Phase-10D",
-    title: "Phase 10D · Creator Finance, Invoicing & Payout Reconciliation",
-    status: "planned",
-    focus: "Reconcile sponsor invoices, affiliate network payouts, and tax-ready ledger exports.",
-    keyDeliverables: ["Sponsor invoice generator", "Affiliate payout reconciliation"],
+    title: "Phase 10D · APEX 4 — Fleet Arbitrage, Wave Cascade Automation, ROI Margin Ledger & Pocket CEO",
+    status: "completed",
+    focus: "Automated Wave Cascade & Sentinel scheduler jobs, Cross-Language Geo-Arbitrage Fleet pipeline, Live APR-xxx Pocket CEO token resolution + Ops Digest, and SQLite Net Profit Margin Ledger.",
+    keyDeliverables: ["wave_cascade_tick & channel_sentinel_scan", "Geo-Arbitrage Fleet + /go geo", "Pocket CEO APR tokens + Net Margin Ledger"],
   },
   {
     phase: "Phase-10E",

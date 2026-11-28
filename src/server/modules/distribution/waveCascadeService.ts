@@ -14,7 +14,7 @@ import { buildUniquenessMutation } from "../../render/uniquenessMutator";
 import { writeAuditLog } from "../auth/audit";
 import { getConversionHeatmap } from "../experiments/analyticsHeatmapSponsor";
 
-function pickBestHeatmapSlotLabel(platform: string): string {
+export function pickBestHeatmapSlotLabel(platform: string): string {
   const heatmap = getConversionHeatmap({ mode: "forecast", days: 30, platform });
   const top = heatmap.topSlots[0];
   if (!top) return "Daily 18:00 UTC";
@@ -73,6 +73,7 @@ export function createWaveCascade(
     uniquenessMutatorEnabled?: boolean;
     livePublish?: boolean;
     approvedGateId?: string;
+    gatePreVerified?: boolean;
   },
   actor: AuditActor = "user",
   userId?: string
@@ -90,7 +91,8 @@ export function createWaveCascade(
   const rlMutator = mutatorEnabled ? buildUniquenessMutation("reels_native", 1080, 1920, 30).profile : null;
 
   const liveRequested = Boolean(input.livePublish);
-  const gateApproved = liveRequested && isGateApproved(input.approvedGateId);
+  const gateApproved =
+    liveRequested && (Boolean(input.gatePreVerified) || isGateApproved(input.approvedGateId));
   const now = new Date().toISOString();
 
   const waves: WaveCascadeWaveRowJson[] = [
@@ -212,7 +214,7 @@ export function createWaveCascade(
   return { status: "created", cascade: created };
 }
 
-function computeClipVelocityScore(clip: typeof clips.$inferSelect): number {
+export function computeClipVelocityScore(clip: typeof clips.$inferSelect): number {
   const clicks = db
     .select()
     .from(attributionEvents)
@@ -234,6 +236,7 @@ export function evaluateAndAdvanceWaveCascade(
     observedVelocityScore?: number;
     liveDispatch?: boolean;
     approvedGateId?: string;
+    gatePreVerified?: boolean;
   },
   actor: AuditActor = "user",
   userId?: string
@@ -280,7 +283,8 @@ export function evaluateAndAdvanceWaveCascade(
 
   const nextIdx = Math.min(waves.length - 1, row.currentWaveIndex + 1);
   const liveDispatch = Boolean(input.liveDispatch);
-  const gateApproved = liveDispatch && isGateApproved(input.approvedGateId);
+  const gateApproved =
+    liveDispatch && (Boolean(input.gatePreVerified) || isGateApproved(input.approvedGateId));
 
   if (liveDispatch && !gateApproved) {
     const gateId = `gate_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;

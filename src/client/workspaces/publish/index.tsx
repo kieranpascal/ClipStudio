@@ -105,7 +105,7 @@ export function PublishWorkspace() {
         {subView === "queue" && <PublishQueueSubView items={items} />}
         {subView === "syndication" && <SyndicationSubView rules={rules} clips={clips} />}
         {subView === "expansion" && <PlatformExpansionSubView clips={clips} />}
-        {subView === "fleet" && <ChannelFleetSubView channels={channels} />}
+        {subView === "fleet" && <ChannelFleetSubView channels={channels} clips={clips} />}
       </div>
     </div>
   );

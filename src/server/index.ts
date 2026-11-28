@@ -26,6 +26,7 @@ import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
 import { createDistributionRouter } from "./modules/distribution/routes";
+import { registerFleetOpsJobHandlers } from "./modules/distribution/waveCascadeAutoService";
 import { createExperimentsRouter } from "./modules/experiments/routes";
 import { registerEmailJobHandlers } from "./modules/funnels/emailService";
 import { registerOfferLadderJobHandlers } from "./modules/funnels/offerLadderService";
@@ -62,6 +63,7 @@ import { createWizardsRouter } from "./modules/revenue/wizardsRoutes";
 export function createApp(): express.Express {
   registerEmailJobHandlers();
   registerOfferLadderJobHandlers();
+  registerFleetOpsJobHandlers();
   const app = express();
   app.use(
     express.json({
@@ -168,6 +170,7 @@ export async function startServer(): Promise<void> {
   registerRenderJobHandlers();
   registerEmailJobHandlers();
   registerOfferLadderJobHandlers();
+  registerFleetOpsJobHandlers();
   registerRevenueJobHandlers();
   syncCrawlerSchedule();
   syncSchedulerWithBrainPolicy();

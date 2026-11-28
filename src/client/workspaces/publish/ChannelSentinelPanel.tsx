@@ -1,23 +1,46 @@
-import { Activity, ShieldAlert } from "lucide-react";
+import { Activity, Clock, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import type { ChannelFleetAccount } from "../../../shared/types";
 import {
   useChannelSentinelQuery,
   useRunChannelSentinelMutation,
 } from "../../api/apexQuantFleet";
+import {
+  useFleetAutomationStatusQuery,
+  useRunSentinelScanMutation,
+} from "../../api/fleetMarginOps";
 import { StudioSectionHeader } from "../../components/chrome/StudioChrome";
 import { useUiStore } from "../../stores/uiStore";
 
 export function ChannelSentinelPanel({ channels }: { channels: ChannelFleetAccount[] }) {
   const { pushToast } = useUiStore();
   const sentinelQuery = useChannelSentinelQuery();
+  const autoStatusQuery = useFleetAutomationStatusQuery();
   const checkMut = useRunChannelSentinelMutation();
+  const scanMut = useRunSentinelScanMutation();
 
   const [simChannelId, setSimChannelId] = useState("");
   const [simViews, setSimViews] = useState<string>("");
 
   const report = sentinelQuery.data;
   const snapshots = report?.snapshots || [];
+  const autoStatus = autoStatusQuery.data;
+
+  async function handleAutoThrottleScan() {
+    const payload =
+      simViews.trim() !== ""
+        ? {
+            channelId: simChannelId || channels[0]?.id,
+            simulatedLatestViews: Number(simViews) || 0,
+          }
+        : undefined;
+    const res = await scanMut.mutateAsync(payload);
+    pushToast({
+      title: "Sentinel Auto-Throttle Scan Complete",
+      detail: `${res.throttledChannelIds.length} throttled · ${res.pausedCascadeIds.length} cascade(s) auto-paused`,
+      tone: res.throttledChannelIds.length > 0 ? "crimson" : "emerald",
+    });
+  }
 
   async function handleRunCheck() {
     const payload =
@@ -65,6 +88,18 @@ export function ChannelSentinelPanel({ channels }: { channels: ChannelFleetAccou
               placeholder="Latest views (opt)"
               className="w-32 h-8 px-2 rounded-xs border border-[#CDD5E0] dark:border-[#252C3B] bg-[#F3F5F8] dark:bg-[#0E1117] font-mono text-xs"
             />
+            <span className="font-mono text-[10px] px-2 py-0.5 rounded-[2px] border border-[#38BDF8]/40 text-[#38BDF8] inline-flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              SCAN {autoStatus?.schedulerRunning ? "SCHED" : "MANUAL"} · {autoStatus?.throttledChannelsCount ?? 0} THROTTLED
+            </span>
+            <button
+              type="button"
+              disabled={scanMut.isPending}
+              onClick={() => void handleAutoThrottleScan()}
+              className="h-8 px-2.5 rounded-xs border border-[#F59E0B]/60 text-[#F59E0B] text-xs font-semibold"
+            >
+              Run Auto-Throttle Scan
+            </button>
             <button
               type="button"
               disabled={checkMut.isPending}

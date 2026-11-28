@@ -31,6 +31,8 @@ export const enqueueJobSchema = z.object({
     "self_learn_cycle",
     "backup_snapshot",
     "offer_ladder_pivot_check",
+    "wave_cascade_tick",
+    "channel_sentinel_scan",
   ]),
   payload: z.record(z.string(), z.unknown()).optional(),
   maxAttempts: z.number().int().min(1).max(10).optional().default(3),

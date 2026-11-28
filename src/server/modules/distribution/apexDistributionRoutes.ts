@@ -3,11 +3,19 @@ import { z } from "zod";
 import {
   channelSentinelCheckSchema,
   createWaveCascadeSchema,
+  deployGeoFleetSchema,
   evaluateWaveCascadeSchema,
+  waveCascadeTickSchema,
 } from "../../../shared/schemas";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { listChannelHealthSnapshots, runChannelSentinelCheck } from "./channelSentinelService";
+import { deployGeoFleetClone, listGeoFleetDeployments } from "./geoFleetService";
 import { generateGoldenHourKit } from "./goldenHourService";
+import {
+  getFleetAutomationStatus,
+  runScheduledChannelSentinelScan,
+  runWaveCascadeTick,
+} from "./waveCascadeAutoService";
 import {
   createWaveCascade,
   evaluateAndAdvanceWaveCascade,
@@ -72,6 +80,34 @@ export function createApexDistributionRouter(): Router {
   router.post("/sentinel/check", validateBody(channelSentinelCheckSchema), (req, res) => {
     const report = runChannelSentinelCheck(req.body, "user", req.auth?.user.id);
     sendOk(res, report);
+  });
+
+  router.post("/sentinel/scan", validateBody(channelSentinelCheckSchema), (req, res) => {
+    const scan = runScheduledChannelSentinelScan(req.body, "user", req.auth?.user.id);
+    sendOk(res, scan);
+  });
+
+  router.post("/cascades/tick", validateBody(waveCascadeTickSchema), (req, res) => {
+    const tick = runWaveCascadeTick(req.body, "user", req.auth?.user.id);
+    sendOk(res, tick, tick.awaitingApprovalCount > 0 ? 202 : 200);
+  });
+
+  router.get("/automation/status", (_req, res) => {
+    sendOk(res, getFleetAutomationStatus());
+  });
+
+  router.get("/geo-fleet", (_req, res) => {
+    sendOk(res, listGeoFleetDeployments());
+  });
+
+  router.post("/geo-fleet/deploy", validateBody(deployGeoFleetSchema), async (req, res) => {
+    try {
+      const result = await deployGeoFleetClone(req.body, "user", req.auth?.user.id);
+      sendOk(res, result, result.status === "awaiting_approval" ? 202 : 201);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to deploy geo-fleet clone";
+      sendError(res, msg === "CLIP_NOT_FOUND" ? 404 : 400, "GEO_FLEET_DEPLOY_FAILED", msg);
+    }
   });
 
   return router;
