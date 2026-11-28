@@ -16,12 +16,15 @@ import {
   createPublicRedirectRouter,
   createWebhooksRouter,
 } from "./modules/affiliates/publicRoutes";
+import { createAiLabRouter } from "./modules/ai-lab/routes";
+import { createAssetsRouter } from "./modules/assets/routes";
 import { bootstrapEnvSecrets } from "./modules/auth/envBootstrap";
 import { createAuthRouter } from "./modules/auth/routes";
 import { createBrainRouter } from "./modules/brain/routes";
 import { runScheduledSelfLearnCycle } from "./modules/brain/trainingService";
 import { createClipsRouter } from "./modules/clips/routes";
 import { createDashboardRouter } from "./modules/dashboard/routes";
+import { createDistributionRouter } from "./modules/distribution/routes";
 import { createExperimentsRouter } from "./modules/experiments/routes";
 import { registerEmailJobHandlers } from "./modules/funnels/emailService";
 import {
@@ -40,6 +43,7 @@ import {
   createSponsorsRouter,
 } from "./modules/sponsors/routes";
 import { createStudioRouter } from "./modules/studio/routes";
+import { createAtomicSnapshot, exportMarkdownKnowledge } from "./modules/system/backupsService";
 import { createSystemRouter } from "./modules/system/routes";
 import { createVodRouter } from "./modules/vod/routes";
 import { registerRenderJobHandlers } from "./render/ffmpegRenderer";
@@ -60,7 +64,7 @@ export function createApp(): express.Express {
   app.get("/api/health", (_req, res) => {
     sendOk(res, {
       status: "healthy",
-      version: "2.0.0-phase7",
+      version: "2.0.0",
       sqliteWalMode: isWalEnabled(),
       dbPath,
       timestamp: new Date().toISOString(),
@@ -78,6 +82,9 @@ export function createApp(): express.Express {
   app.use("/api/auth", createAuthRouter());
   app.use("/api/clips", createClipsRouter());
   app.use("/api/studio", createStudioRouter());
+  app.use("/api/assets", createAssetsRouter());
+  app.use("/api/ai-lab", createAiLabRouter());
+  app.use("/api/distribution", createDistributionRouter());
   app.use("/api/vod", createVodRouter());
   app.use("/api/longform", createLongFormRouter());
   app.use("/api/dashboard", createDashboardRouter());
@@ -120,6 +127,18 @@ export async function startServer(): Promise<void> {
       summary: report.summary,
       proposedCount: report.proposedRules.length,
       autoPromotedCount: report.autoPromotedRuleIds.length,
+    };
+  });
+  jobQueue.registerHandler("backup_snapshot", async (payload) => {
+    const snap = createAtomicSnapshot(
+      { notes: typeof payload.notes === "string" ? payload.notes : "Scheduled backup" },
+      "scheduler"
+    );
+    const md = await exportMarkdownKnowledge("scheduler");
+    return {
+      snapshotId: snap.manifest.id,
+      markdownExportId: md.manifest.id,
+      sizeBytes: snap.manifest.sizeBytes,
     };
   });
   registerResearchJobHandlers();

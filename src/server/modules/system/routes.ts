@@ -25,6 +25,7 @@ import { jobQueue } from "../../jobs/queue";
 import { jobScheduler } from "../../jobs/scheduler";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { writeAuditLog } from "../auth/audit";
+import { createSystemPhase8Router } from "./remoteBackupsRoutes";
 import { runIdempotentDemoSeed } from "./seedDemo";
 
 function readCount(table: Parameters<typeof db.select>[0] extends never ? never : any): number {
@@ -161,6 +162,8 @@ export function createSystemRouter(): Router {
     const outcome = runIdempotentDemoSeed(req.auth.user.id);
     sendOk(res, outcome, outcome.seeded ? 201 : 200);
   });
+
+  router.use(createSystemPhase8Router());
 
   return router;
 }

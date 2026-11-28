@@ -25,5 +25,5 @@
     "noEmit": true
   },
   "include": ["src/shared", "src/server", "src/client", "drizzle.config.ts"],
-  "exclude": ["dist", "node_modules", "src/server/suiteRoutes.ts", "src/server/growthSuiteRoutes.ts"]
+  "exclude": ["dist", "node_modules"]
 }

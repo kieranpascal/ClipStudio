@@ -1,84 +1,68 @@
 #!/usr/bin/env node
 /**
- * ClipForge MCP (Model Context Protocol) Agent Bridge (`scripts/mcp-server.mjs`)
+ * ClipStudio V2 Unified MCP Server (`scripts/mcp-server.mjs`)
  *
- * Inspired by OpenShorts MCP architecture: exposes ClipForge's Cloudflare Pages / Express
- * control plane over stdio JSON-RPC so coding agents (Claude Code, Cursor, Gemini CLI)
- * can scan Twitch radar, run Gemini QA, generate A/B hooks, or dispatch GitHub Actions renders.
- *
- * Usage:
- *   CLIPFORGE_BASE_URL=https://clipforge.pages.dev node scripts/mcp-server.mjs
+ * Dynamically exposes all >=24 unified tools from `/api/brain/mcp/tools` over
+ * MCP stdio JSON-RPC using scoped Bearer token authentication (`CLIPSTUDIO_MCP_TOKEN`)
+ * and enforcing server-side ASK approval gates.
  */
 
 import readline from "node:readline";
 
-const BASE_URL = process.env.CLIPFORGE_BASE_URL || "http://localhost:3000";
+const BASE_URL = (
+  process.env.CLIPSTUDIO_API_BASE ||
+  process.env.CLIPFORGE_BASE_URL ||
+  "http://127.0.0.1:3000"
+).replace(/\/+$/, "");
 
-const TOOLS = [
-  {
-    name: "clipforge_list_clips",
-    description: "List all ingested clips with velocity, saturation, DMCA risk, and QA status.",
-    inputSchema: { type: "object", properties: {} },
-  },
-  {
-    name: "clipforge_audit_clip",
-    description: "Run Gemini 4 Hydrogen QA, game authenticity check, DMCA check, and hook extraction on a clip.",
-    inputSchema: {
-      type: "object",
-      properties: { clipId: { type: "string" } },
-      required: ["clipId"],
-    },
-  },
-  {
-    name: "clipforge_generate_hooks",
-    description: "Generate 3 A/B/C viral opening hook variants for a clip via Gemini 4 Hydrogen.",
-    inputSchema: {
-      type: "object",
-      properties: { clipId: { type: "string" } },
-      required: ["clipId"],
-    },
-  },
-  {
-    name: "clipforge_dispatch_render",
-    description: "Trigger the GitHub Actions FFmpeg autonomous clipping workflow.",
-    inputSchema: {
-      type: "object",
-      properties: { dryRun: { type: "boolean", default: true } },
-    },
-  },
-];
+const MCP_TOKEN = process.env.CLIPSTUDIO_MCP_TOKEN || "";
 
-async function handleToolCall(name, args = {}) {
-  if (name === "clipforge_list_clips") {
-    const res = await fetch(`${BASE_URL}/api/workspace`);
-    const ws = await res.json();
-    return ws.clips;
+function buildHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  if (MCP_TOKEN) {
+    headers.Authorization = `Bearer ${MCP_TOKEN}`;
   }
-  if (name === "clipforge_audit_clip") {
-    const res = await fetch(`${BASE_URL}/api/ai/analyze-clip`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clipId: args.clipId }),
-    });
-    return res.json();
+  return headers;
+}
+
+async function fetchToolCatalog() {
+  const res = await fetch(`${BASE_URL}/api/brain/mcp/tools`, {
+    method: "GET",
+    headers: buildHeaders(),
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload || !payload.ok) {
+    const msg = payload?.error?.message || `HTTP ${res.status}`;
+    throw new Error(`Failed to load ClipStudio MCP tools: ${msg}`);
   }
-  if (name === "clipforge_generate_hooks") {
-    const res = await fetch(`${BASE_URL}/api/ai/generate-hooks`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clipId: args.clipId }),
-    });
-    return res.json();
+  return payload.data.tools || [];
+}
+
+async function callUnifiedTool(name, args = {}) {
+  const res = await fetch(`${BASE_URL}/api/brain/mcp/call`, {
+    method: "POST",
+    headers: buildHeaders(),
+    body: JSON.stringify({ name, arguments: args }),
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok && res.status !== 202) {
+    const msg = payload?.error?.message || `HTTP ${res.status}`;
+    throw new Error(`MCP tool "${name}" failed: ${msg}`);
   }
-  if (name === "clipforge_dispatch_render") {
-    const res = await fetch(`${BASE_URL}/api/gitops/dispatch`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dryRun: args.dryRun ?? true }),
-    });
-    return res.json();
+  if (!payload || !payload.ok) {
+    throw new Error(payload?.error?.message || `MCP tool "${name}" failed`);
   }
-  throw new Error(`Unknown tool: ${name}`);
+  return payload.data.execution;
+}
+
+function writeResponse(id, result) {
+  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + "\n");
+}
+
+function writeError(id, code, message) {
+  process.stdout.write(
+    JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } }) + "\n"
+  );
 }
 
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
@@ -94,36 +78,32 @@ rl.on("line", async (line) => {
 
   try {
     if (req.method === "initialize") {
-      process.stdout.write(
-        JSON.stringify({
-          jsonrpc: "2.0",
-          id: req.id,
-          result: {
-            protocolVersion: "2024-11-05",
-            capabilities: { tools: {} },
-            serverInfo: { name: "clipforge-mcp", version: "1.0.0" },
-          },
-        }) + "\n"
-      );
+      writeResponse(req.id, {
+        protocolVersion: "2024-11-05",
+        capabilities: { tools: {} },
+        serverInfo: { name: "clipstudio-v2-mcp", version: "2.0.0" },
+      });
+    } else if (req.method === "notifications/initialized") {
+      return;
+    } else if (req.method === "ping") {
+      writeResponse(req.id, {});
     } else if (req.method === "tools/list") {
-      process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: req.id, result: { tools: TOOLS } }) + "\n");
+      const tools = await fetchToolCatalog();
+      writeResponse(req.id, { tools });
     } else if (req.method === "tools/call") {
-      const data = await handleToolCall(req.params.name, req.params.arguments);
-      process.stdout.write(
-        JSON.stringify({
-          jsonrpc: "2.0",
-          id: req.id,
-          result: { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] },
-        }) + "\n"
-      );
+      const name = req.params?.name;
+      const args = req.params?.arguments || {};
+      const execution = await callUnifiedTool(name, args);
+      writeResponse(req.id, {
+        content: [{ type: "text", text: JSON.stringify(execution, null, 2) }],
+        isError: execution?.status === "failed",
+      });
+    } else if (req.id !== undefined) {
+      writeError(req.id, -32601, `Method not found: ${req.method}`);
     }
   } catch (err) {
-    process.stdout.write(
-      JSON.stringify({
-        jsonrpc: "2.0",
-        id: req.id,
-        error: { code: -32000, message: err instanceof Error ? err.message : String(err) },
-      }) + "\n"
-    );
+    if (req.id !== undefined) {
+      writeError(req.id, -32000, err instanceof Error ? err.message : String(err));
+    }
   }
 });

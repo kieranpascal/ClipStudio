@@ -1,0 +1,31 @@
+services:
+  clipstudio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clipstudio-v2
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      CLIPSTUDIO_DB_PATH: /app/data/clipstudio.db
+      SESSION_SECRET: ${SESSION_SECRET}
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LITESTREAM_BUCKET: ${LITESTREAM_BUCKET:-}
+      LITESTREAM_ENDPOINT: ${LITESTREAM_ENDPOINT:-}
+      LITESTREAM_ACCESS_KEY_ID: ${LITESTREAM_ACCESS_KEY_ID:-}
+      LITESTREAM_SECRET_ACCESS_KEY: ${LITESTREAM_SECRET_ACCESS_KEY:-}
+    volumes:
+      - clipstudio_data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  clipstudio_data:

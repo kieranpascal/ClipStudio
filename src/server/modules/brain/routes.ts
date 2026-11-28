@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { copilotChatSchema, resolveApprovalSchema } from "../../../shared/schemas";
+import { invokeTool, listMcpToolSchemas } from "../../ai/toolRegistry";
 import { sendError, sendOk, validateBody, validateParams } from "../../middleware/validate";
 import { createMissionsRouter } from "./missionRoutes";
 import { createPlaybookRouter } from "./playbookRoutes";
@@ -21,6 +22,33 @@ export function createBrainRouter(): Router {
   router.get("/tools", (_req, res) => {
     sendOk(res, { tools: listToolSpecs() });
   });
+
+  router.get("/mcp/tools", (_req, res) => {
+    const tools = listMcpToolSchemas();
+    sendOk(res, { count: tools.length, tools });
+  });
+
+  router.post(
+    "/mcp/call",
+    validateBody(
+      z.object({
+        name: z.string().trim().min(1).max(120),
+        arguments: z.record(z.string(), z.unknown()).optional().default({}),
+      })
+    ),
+    async (req, res, next) => {
+      try {
+        const execution = await invokeTool(req.body.name, req.body.arguments || {}, {
+          actor: "mcp",
+          mode: "autonomous",
+          userId: req.auth?.user.id,
+        });
+        sendOk(res, { execution }, execution.status === "awaiting_approval" ? 202 : 200);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
   router.post(
     "/copilot/chat",

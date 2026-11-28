@@ -10,6 +10,7 @@ import {
 } from "../db/schema";
 import { jobQueue } from "../jobs/queue";
 import { getDashboardSummary } from "../modules/dashboard/service";
+import { createAtomicSnapshot } from "../modules/system/backupsService";
 import { runGroundedReflection } from "./reflection";
 
 export interface ToolExecutionResult {
@@ -242,15 +243,12 @@ export async function runLogTrainingFeedback(args: {
 export async function runCreateLocalBackupSnapshot(args: {
   notes?: string;
 }): Promise<ToolExecutionResult> {
-  const job = jobQueue.enqueue({
-    jobType: "backup_snapshot",
-    payload: {
-      requestedBy: "copilot",
-      notes: args.notes || "Local SQLite snapshot requested via Copilot",
-    },
-  });
+  const snap = createAtomicSnapshot(
+    { notes: args.notes || "Local SQLite snapshot requested via Copilot" },
+    "copilot"
+  );
   return {
-    summary: `Queued local backup snapshot job ${job.id}.`,
-    output: { jobId: job.id, status: job.status, jobType: job.jobType },
+    summary: `Created verified SQLite snapshot ${snap.manifest.id} (${snap.manifest.sizeBytes} bytes, integrity=${snap.integrityCheck}).`,
+    output: snap,
   };
 }

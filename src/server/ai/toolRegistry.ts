@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { z } from "zod";
 import type {
   ApprovalGateRecord,
   AuditActor,
@@ -13,8 +14,10 @@ import { AFFILIATE_TOOL_DEFINITIONS } from "./tools/affiliateTools";
 import { BRAIN_TOOL_DEFINITIONS } from "./tools/brainTools";
 import { CORE_TOOL_DEFINITIONS } from "./tools/coreTools";
 import { EXPERIMENT_TOOL_DEFINITIONS } from "./tools/experimentTools";
+import { MEDIA_DISTRIBUTION_TOOL_DEFINITIONS } from "./tools/mediaDistributionTools";
 import { RESEARCH_TOOL_DEFINITIONS } from "./tools/researchTools";
 import { STUDIO_TOOL_DEFINITIONS } from "./tools/studioTools";
+import { SYSTEM_TOOL_DEFINITIONS } from "./tools/systemTools";
 import type { ToolDefinition, ToolInvocationContext } from "./tools/types";
 
 export type { ToolInvocationContext, ToolExecutionResult } from "./tools/types";
@@ -26,6 +29,8 @@ const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   ...STUDIO_TOOL_DEFINITIONS,
   ...AFFILIATE_TOOL_DEFINITIONS,
   ...EXPERIMENT_TOOL_DEFINITIONS,
+  ...MEDIA_DISTRIBUTION_TOOL_DEFINITIONS,
+  ...SYSTEM_TOOL_DEFINITIONS,
 };
 
 export function listToolSpecs(): ToolSpecSummary[] {
@@ -37,6 +42,34 @@ export function listToolSpecs(): ToolSpecSummary[] {
     gatePolicy: t.gatePolicy,
     estCostUsd: t.estCostUsd,
   }));
+}
+
+export function listMcpToolSchemas(): Array<{
+  name: string;
+  description: string;
+  gatePolicy: ToolSpecSummary["gatePolicy"];
+  estCostUsd: number;
+  inputSchema: Record<string, unknown>;
+}> {
+  return Object.values(TOOL_DEFINITIONS).map((t) => {
+    let jsonSchema: Record<string, unknown> = { type: "object", properties: {} };
+    try {
+      const converted = z.toJSONSchema(t.inputSchema, { unrepresentable: "any" }) as Record<string, unknown>;
+      if (converted && typeof converted === "object") {
+        const { $schema: _ignored, ...rest } = converted;
+        jsonSchema = rest;
+      }
+    } catch {
+      // Keep clean object fallback if a refined schema cannot be converted directly
+    }
+    return {
+      name: t.name,
+      description: `[${t.gatePolicy}${t.estCostUsd > 0 ? ` · ~$${t.estCostUsd}` : ""}] ${t.description}`,
+      gatePolicy: t.gatePolicy,
+      estCostUsd: t.estCostUsd,
+      inputSchema: jsonSchema,
+    };
+  });
 }
 
 export function getToolDefinition(name: string): ToolDefinition<any> | null {

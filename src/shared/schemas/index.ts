@@ -8,3 +8,6 @@ export * from "./studio";
 export * from "./affiliates";
 export * from "./funnels";
 export * from "./experiments";
+export * from "./mediaLab";
+export * from "./distribution";
+export * from "./systemPhase8";

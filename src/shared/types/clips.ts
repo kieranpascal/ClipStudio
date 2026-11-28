@@ -11,7 +11,10 @@ export type ClipAssetRole =
   | "rendered_mp4"
   | "carousel_zip"
   | "vault_stock"
-  | "vault_meme";
+  | "vault_meme"
+  | "ai_image"
+  | "ai_video"
+  | "ai_music";
 
 export type LongFormStatus = "queued" | "scripting" | "in-production" | "published";
 
